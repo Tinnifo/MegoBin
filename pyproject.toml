@@ -1,11 +1,31 @@
 [build-system]
-requires = ["setuptools>=68.0", "setuptools-scm>=8.0"]
+# setuptools 77 is the first that reads `license` and `license-files` below.
+requires = ["setuptools>=77.0", "setuptools-scm>=8.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "megobin"
+# The number of the next release. A release on GitHub has to carry the tag
+# `v` plus this number, see docs/08-releasing/publishing-a-release.md.
 version = "0.1.0"
 description = "Modular research pipeline for metagenomic binning"
+# The long description on pypi.org is the README. setup.py reads it and turns
+# its relative links into full addresses, which is why it is not named here.
+dynamic = ["readme"]
+license = "MIT"
+# Both files go into the built package. The second one holds the licenses of
+# the code that MegoBin took from other projects.
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+keywords = ["metagenomics", "binning", "contigs", "bioinformatics"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
 requires-python = ">=3.11"
 # Everything `python megobin/pipeline.py` and `python -m megobin.testrun` import.
 # Programs that are not Python packages (HMMER, bedtools, CheckM2) are listed in
@@ -38,6 +58,12 @@ dev = [
     "types-PyYAML",
 ]
 
+[project.urls]
+Repository = "https://github.com/Tinnifo/MegoBin"
+Documentation = "https://github.com/Tinnifo/MegoBin/tree/main/docs"
+Changes = "https://github.com/Tinnifo/MegoBin/blob/main/CHANGES.md"
+Issues = "https://github.com/Tinnifo/MegoBin/issues"
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["megobin*"]
@@ -62,8 +88,9 @@ testpaths = ["tests"]
 target-version = "py311"
 extend-exclude = [
     # Reference code from the UncertainGen authors, kept for comparison. It is
-    # not importable (its own imports are not dependencies of MegoBin).
-    "megobin/utils/UG.utils.py",
+    # not importable (its own imports are not dependencies of MegoBin), and it
+    # lies outside the package so that a release does not carry it.
+    "msc/reference/UG.utils.py",
     # A copy of the python-atomicwrites package, left as its authors wrote it.
     "megobin/utils/atomicwrite.py",
 ]
@@ -93,7 +120,6 @@ omit = [
     # Never imported at run time: it only exists for mypy to check that each
     # component fits its Protocol.
     "megobin/_protocol_check.py",
-    "megobin/utils/UG.utils.py",
 ]
 
 [tool.coverage.report]
@@ -116,5 +142,4 @@ exclude = [
     "megobin/features/",
     "megobin/utils/atomicwrite\\.py",
     "megobin/utils/fasta\\.py",
-    "megobin/utils/UG\\.utils\\.py",
 ]

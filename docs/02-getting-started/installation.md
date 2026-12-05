@@ -188,6 +188,8 @@ To skip the marker step, pass `+binner.contig_to_marker={}` on the command line.
 
 The last row guards three things. It guards the dependency list itself: pixi brings extra packages along with PyTorch, so only an install from `pyproject.toml` alone shows that nothing is missing from it. It shows that MegoBin behaves well without the outside programs: the test run reports them as missing, and the tests that need them are skipped instead of failing. And it shows that the built package carries its config files: the package is installed in place of the editable one, and the test run is started from another folder.
 
+`.github/workflows/publish.yml` adds two checks to every pull request. It builds the two files of a release, checks that pypi.org can show their description, installs the wheel on its own and starts the test run from it, and then fetches the files the way the upload does. Nothing is uploaded on a pull request. See [publishing a release](../08-releasing/publishing-a-release.md).
+
 What the tests are, and what coverage and lint mean, is in [how MegoBin is tested](../07-testing/how-megobin-is-tested.md).
 
 Not checked automatically: the `gpu` environment (the runners have no GPU), a real CheckM2 scoring (the database is not downloaded), uploading to wandb.ai or an MLflow server, running the notebooks on molab, the conda route, Intel Macs, Windows, and `environment.def`.

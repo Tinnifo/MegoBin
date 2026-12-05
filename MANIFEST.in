@@ -1,0 +1,8 @@
+# What stays out of the source archive that goes to PyPI. Neither folder is
+# needed to build MegoBin or to run its tests.
+#
+#   msc/      the pictures of the README, and a reference file from another
+#             project that is not passed on (msc/reference/)
+#   markers/  a stored output of hmmsearch
+prune msc
+prune markers

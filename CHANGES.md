@@ -29,6 +29,17 @@ These changes are not part of the contract refactor. They were made on top of it
 - `binner.num_process: 0`: the default of the DBSCAN ensemble binner now means all CPUs, as in SemiBin. Before, the 0 reached the ORF finder as a pool of 0 processes, so `uncertain_gen_dbscan` stopped after training with `ValueError: Number of processes must be at least 1` unless `binner.num_process=1` was given.
 - Small things: the scikit-learn `EfficiencyWarning` about unsorted sparse input is silenced around the DBSCAN sweep (taken from the closed pull request 6; the results are unchanged). The pair sampler link and the dataset link in the README slot table pointed at folders that do not exist and are fixed.
 
+## Getting ready for PyPI (2026-12-05)
+
+Nothing in how MegoBin runs changes here. These changes prepare the first release on PyPI, version 0.1.0.
+
+- License: MegoBin is under the MIT license (`LICENSE`). `THIRD_PARTY_NOTICES.md` carries the licenses of the code taken from SemiBin and from python-atomicwrites. Both files go into every built package.
+- Release workflow: `.github/workflows/publish.yml` builds the source archive and the wheel, checks them, and uploads them to PyPI when a release is published on GitHub. It uses PyPI's trusted publishing, so no token is stored. On a pull request it builds and checks only. See [publishing a release](docs/08-releasing/publishing-a-release.md).
+- Page on pypi.org: `setup.py` gives the package the README as its description, with the relative links turned into full addresses on GitHub at the tag of the release. The picture there is `msc/pipeline_1680.png`, a smaller copy that `pixi run small-picture` makes from `msc/pipeline.png`.
+- `megobin/utils/UG.utils.py` moved to `msc/reference/UG.utils.py`. It is reference code adapted from the UncertainGen authors' repository, where no license file was found, so it is kept out of the package. MegoBin never imported it.
+- The source archive leaves out `msc/` and `markers/` (`MANIFEST.in`). It is 3.7 MB, where it was 10 MB.
+- Package metadata: keywords, classifiers and links to the repository. The build needs setuptools 77 or newer, which `pip` fetches by itself.
+
 ## What moved where
 
 | Before (655b52e) | After (v2-contracts) |

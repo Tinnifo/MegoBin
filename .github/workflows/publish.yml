@@ -1,0 +1,97 @@
+name: package
+
+# Builds the two files that make up a release of MegoBin, a source archive and
+# a wheel, checks them, and uploads them to PyPI.
+#
+#   on a pull request        build and check only, so that the day of a release
+#                            holds no surprise
+#   on a published release   build, check, then upload to pypi.org
+#
+# The upload uses PyPI's "trusted publishing". pypi.org was told once that the
+# workflow in this file, in this repository, may upload the project `megobin`,
+# and at upload time GitHub proves that the request comes from here. No
+# password and no token is stored anywhere.
+#
+# How to make a release: docs/08-releasing/publishing-a-release.md
+
+on:
+  pull_request:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build the package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: The tag of the release has to be v + the version in pyproject.toml
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::The release has the tag $TAG, but pyproject.toml says version $version, which needs the tag v$version. Nothing was uploaded."
+            exit 1
+          fi
+      - name: Build the source archive and the wheel
+        run: |
+          python -m pip install build twine
+          python -m build
+      - name: Check that pypi.org can show the description
+        run: python -m twine check --strict dist/*
+      # The wheel is the file that `pip install megobin` fetches. Install it on
+      # its own, away from this checkout, and let it bin the made-up dataset.
+      - name: Install the wheel and run the test run from another folder
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/venv/bin/python" -m megobin.testrun
+      - uses: actions/upload-artifact@v5
+        with:
+          name: python-package-distributions
+          path: dist/
+          if-no-files-found: error
+
+  # The upload job fetches the two files from the build job. On a pull request
+  # nothing is uploaded, so this job does the fetching alone, as a rehearsal.
+  fetch:
+    name: fetch the built files (rehearsal)
+    if: github.event_name == 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: python-package-distributions
+          path: dist/
+      - run: ls -l dist/megobin-*.tar.gz dist/megobin-*.whl
+
+  upload:
+    name: upload to PyPI
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/megobin
+    permissions:
+      # Lets GitHub prove to pypi.org which repository and workflow the upload
+      # comes from. Trusted publishing does not work without it.
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: python-package-distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

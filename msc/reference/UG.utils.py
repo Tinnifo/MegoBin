@@ -1,5 +1,9 @@
 # This script has been adapted from the file available at the following address:
 # https://github.com/abdcelikkanat/kum/blob/icml_final/evaluation/utils.py
+#
+# It is kept here for comparison only. MegoBin does not import it, and it is
+# not part of the package that goes to PyPI: no license file was found in the
+# repository it comes from (looked for on 2026-12-05), so it is not passed on.
 
 import numpy as np
 import transformers
