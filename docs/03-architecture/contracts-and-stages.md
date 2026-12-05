@@ -90,6 +90,19 @@ refiner: needs port 'graph' with labels ['assembly_graph'], but no stage provide
 filter: needs z.['var']; offered z.['mu'] by embedder
 ```
 
+## Outside programs are looked up before any compute
+
+Some stages start a program that is not Python: the DBSCAN binner calls `hmmsearch` for marker genes. A stage lists such programs in `Stage.programs()`; the binner stage asks its binner class (`programs_for(config)`), so a binner that is handed a ready `contig_to_marker` table lists none. Right after the contract check, `run_pipeline` looks every listed program up on `PATH` (`megobin/utils/external.py`).
+
+If one is missing, nothing is trained: `status.json` records `ERROR` with a message that names the program, what it is needed for and how to install it, and the command line exits with code 3. A program that starts and then fails raises the same `ExternalToolError`, with the program's own last lines.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | the run finished, `status.json` says `OK` |
+| 2 | contract failure, nothing was computed |
+| 3 | an outside program is missing or failed |
+| 1 | any other error |
+
 ## Config layout
 
 ```

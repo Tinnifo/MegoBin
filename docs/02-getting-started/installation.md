@@ -55,6 +55,16 @@ pixi run evaluate bins_dir=outputs/<date>/<time>/bins
 
 `pixi run evaluate` runs `python -m megobin.evaluate` in the default environment and starts CheckM2 from the `checkm2` environment (`evaluator.command=[pixi,run,-e,checkm2,checkm2]`).
 
+### Other experiment trackers (MLflow, Weights & Biases)
+
+TensorBoard is in the default environment. MLflow and Weights & Biases are optional and live in the `tracking` environment, which is the default environment plus those two packages:
+
+```bash
+pixi run -e tracking python megobin/pipeline.py --config-name experiment/semibin2_longread dataset.path=data/mydata logger=mlflow
+```
+
+See [choosing a tracker](../05-experiment-tracking/choosing-a-tracker.md).
+
 ## Without pixi
 
 pixi reads ordinary conda packages, so the same environment can be built by hand with conda. This route is not pinned by a lock file and is not checked automatically.
@@ -75,7 +85,11 @@ pixi run testrun                 # or: python -m megobin.testrun
 pixi run testrun --out testrun   # keep the dataset and the run folder
 ```
 
-It builds a small made-up dataset with a known answer (3 genomes, 12 contigs each), runs the `semibin2_longread` experiment on it and checks that the 3 genomes come back as 3 clean bins:
+It does three things:
+
+1. It builds a small made-up dataset with a known answer (3 genomes, 12 contigs each), runs the `semibin2_longread` experiment on it and checks that the 3 genomes come back as 3 clean bins.
+2. It lists the outside programs MegoBin can start, and whether each one is found.
+3. If `hmmsearch` is found, it runs it once on the test contigs with MegoBin's marker gene file, to see that the two work together.
 
 ```
 bin    contigs   genomes in the bin
@@ -83,15 +97,29 @@ bin    contigs   genomes in the bin
 1           12   genome2
 2           12   genome1
 
+Outside programs:
+  hmmsearch  found    HMMER 3.4 (Aug 2023); http://hmmer.org/
+  bedtools   found    bedtools v2.31.1
+  prodigal   found    Prodigal V2.6.3: February, 2016
+  checkm2    not here (optional)
+             used for scoring bins (megobin.evaluate); lives in the separate `checkm2` environment
+
   [ok] the run finished with status OK
   [ok] 3 bins were written (got 3)
   [ok] every bin holds contigs of one genome only
   [ok] all 36 contigs were binned (got 36)
+  [ok] hmmsearch is installed and starts
+  [ok] bedtools is installed and starts
+  [ok] hmmsearch ran on the test contigs with MegoBin's marker file
 
 Test run passed.
 ```
 
-The marker genes are given as a table, so it needs neither `hmmsearch` nor CheckM2. A pass means the installation works. It says nothing about binning quality on real data.
+`checkm2 not here` is expected: CheckM2 lives in its own environment.
+
+`pixi run testrun` passes `--require-programs`, so a missing or broken `hmmsearch` or `bedtools` fails the test run there, because the pixi environment is supposed to contain them. Plain `python -m megobin.testrun` only reports them. After a `pip install` without those programs it still passes, and the list shows `MISSING` for what you would need to install before a real run.
+
+A pass means the installation works. It says nothing about binning quality on real data.
 
 ## Optional extras
 
@@ -99,13 +127,16 @@ The marker genes are given as a table, so it needs neither `hmmsearch` nor Check
 |---|---|---|
 | `dev` | `pip install -e ".[dev]"` (included by pixi) | pytest, mypy, ruff, black |
 | `workflow` | `pip install -e ".[workflow]"` | Snakemake, for `hpc/Snakefile` |
+| `mlflow` | `pip install -e ".[mlflow]"` (pixi: the `tracking` environment) | `logger=mlflow` |
+| `wandb` | `pip install -e ".[wandb]"` (pixi: the `tracking` environment) | `logger=wandb` |
 
 ## External programs
 
 | Program | Used by | In the pixi environment |
 |---|---|---|
 | [`hmmsearch`](http://hmmer.org/documentation.html) (HMMER 3) | marker genes for the DBSCAN binner (`megobin/utils/markers.py`) | yes |
-| `bedtools`, `samtools` | `megobin.features.run_features` (depth from BAM files) | yes |
+| `bedtools` | `megobin.features.run_features` (depth from BAM files) | yes |
+| `samtools` | not started by MegoBin; there for sorting and indexing your BAM files first | yes |
 | [`prodigal`](https://github.com/hyattpd/Prodigal) | only with `binner.orf_finder=prodigal` | yes |
 | [`FragGeneScan`](https://sourceforge.net/projects/fraggenescan/) | only with `binner.orf_finder=fraggenescan` | no; install it yourself |
 | [`CheckM2`](https://github.com/chklovski/CheckM2) | `python -m megobin.evaluate` | yes, in the `checkm2` environment |
@@ -113,6 +144,8 @@ The marker genes are given as a table, so it needs neither `hmmsearch` nor Check
 The default `orf_finder=fast-naive` is pure Python ([megobin/utils/naive_orffinder.py](../../megobin/utils/naive_orffinder.py)) and needs no external program.
 
 The marker HMM database (107 single-copy marker genes) is [megobin/utils/marker.hmm](../../megobin/utils/marker.hmm), taken verbatim from [SemiBin](https://github.com/BigDataBiology/SemiBin/blob/main/SemiBin/marker.hmm).
+
+If a program is missing, MegoBin says so by name, says what it is needed for and how to install it, and stops before any training (exit code 3). `python -m megobin.testrun` lists what is found.
 
 To skip the marker step entirely, pass `+binner.contig_to_marker={}` on the command line. DBSCAN then runs without marker-based bin selection, so this is for plumbing tests, not real runs.
 
@@ -128,13 +161,16 @@ To skip the marker step entirely, pass `+binner.contig_to_marker={}` on the comm
 
 | Check | Mac (Apple Silicon) | Linux |
 |---|---|---|
-| pixi default environment: test run, tests | yes | yes, plus the type check |
+| pixi default environment: test run (with HMMER and bedtools required), all tests with coverage | yes | yes, plus lint and the type check |
+| pixi `tracking` environment: the tracker tests (TensorBoard, MLflow, Weights & Biases offline) | yes | yes |
 | pixi `checkm2` environment installs and starts | yes | yes |
-| Python packages of `pyproject.toml` alone (installed with pip): test run | no | yes |
+| Python packages of `pyproject.toml` alone (installed with pip, no HMMER or bedtools): test run and tests | no | yes |
 
-The last row guards the dependency list itself: pixi brings extra packages along with PyTorch, so only an install from `pyproject.toml` alone shows that nothing is missing from it.
+The last row guards two things. It guards the dependency list itself: pixi brings extra packages along with PyTorch, so only an install from `pyproject.toml` alone shows that nothing is missing from it. And it shows that MegoBin behaves well without the outside programs: the test run reports them as missing, and the tests that need them are skipped instead of failing.
 
-Not checked automatically: the `gpu` environment (the runners have no GPU), a real CheckM2 scoring (the database is not downloaded), the conda route, Intel Macs, Windows, and `environment.def`.
+What the tests are, and what coverage and lint mean, is in [how MegoBin is tested](../07-testing/how-megobin-is-tested.md).
+
+Not checked automatically: the `gpu` environment (the runners have no GPU), a real CheckM2 scoring (the database is not downloaded), uploading to wandb.ai or an MLflow server, the conda route, Intel Macs, Windows, and `environment.def`.
 
 ## Apptainer / Singularity
 

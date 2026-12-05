@@ -15,8 +15,10 @@ outputs/2026-04-23/14-27-51/
 ├── encoder.pt              Final checkpoint
 ├── bins/                   bin_XXXX.fasta files
 ├── markers/                hmmsearch output cache (markers.hmmout + .json sidecar)
-└── tb/                     TensorBoard events
+└── tb/                     TensorBoard events (with the default logger)
 ```
+
+With `logger=mlflow` or `logger=wandb` there is no `tb/`; see [choosing a tracker](../05-experiment-tracking/choosing-a-tracker.md) for where those keep a run.
 
 ## `.hydra/config.yaml`
 
@@ -30,7 +32,7 @@ python megobin/pipeline.py --config-path outputs/2026-04-23/14-27-51/.hydra --co
 
 ## `status.json`
 
-The record of the run: `status` (`OK`, `CONTRACT_FAIL`, `ERROR`), the resolved stage `order`, the `contract` result with every problem, `config_sha256` (composed config, interpolations unresolved, so equal configs hash equal), `seed`, the `interventions` ledger (levels L0–L3) and a small `summary` (contigs, bins, unbinned). A run that fails its contract check writes this file and stops before any compute.
+The record of the run: `status` (`OK`, `CONTRACT_FAIL`, `ERROR`), the resolved stage `order`, the `contract` result with every problem, `config_sha256` (composed config, interpolations unresolved, so equal configs hash equal), `seed`, the `interventions` ledger (levels L0–L3) and a small `summary` (contigs, bins, unbinned). A run that fails its contract check writes this file and stops before any compute. The same holds when an outside program such as `hmmsearch` is missing: `status` is `ERROR`, `error` names the program, and nothing was trained.
 
 ## `pipeline.log`
 

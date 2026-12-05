@@ -1,12 +1,23 @@
 # Testing new components
 
-Three test files. <1 min on CPU.
+Where to put the test for a component you add. For the whole picture (what kinds of test exist, the stored sample, coverage, lint) read [how MegoBin is tested](how-megobin-is-tested.md) first.
 
 ```
 tests/
-├── test_interfaces.py            Protocol compliance
+├── test_interfaces.py            Protocol compliance of every component
+├── test_contracts.py             resolve() and check() on toy stages
+├── test_pipeline_contracts.py    the real pipeline: contract failures before compute
 ├── test_dataset_compatibility.py Config / signal checks
-└── test_end_to_end.py            Checkpoint resume guard
+├── test_semibin2_sampler.py      the SemiBin2 pair sampler
+├── test_semibin2_training.py     the SemiBin2 training loop
+├── test_end_to_end.py            Checkpoint resume guard
+├── test_testrun.py               the installation check itself
+├── test_real_sample.py           real FASTA and BAM files, bedtools, hmmsearch
+├── test_external_tools.py        missing and broken outside programs
+├── test_loggers.py               TensorBoard, MLflow, Weights & Biases
+├── toy_components.py             stub components with a particular contract
+├── update_expected.py            rewrites the expected results (not a test)
+└── data/semibin_single_sample/   the stored sample and its expected results
 ```
 
 ## `test_interfaces.py` — Protocol conformance
@@ -102,8 +113,9 @@ For a new encoder you want integration coverage on, add a `TestXxxEndToEnd` here
 ## Running
 
 ```bash
-pytest tests/test_interfaces.py    # ~5s — before commit
-pytest tests/                      # ~90s — before PR
+pixi run pytest tests/test_interfaces.py    # a few seconds, before a commit
+pixi run test                               # everything, about a minute, before a pull request
+pixi run lint && pixi run typecheck         # what the automatic checks also run
 ```
 
 ## Where to add a test
@@ -118,7 +130,8 @@ pytest tests/                      # ~90s — before PR
 | Feature extractor | `test_dataset_compatibility.py` |
 | Evaluator | `test_interfaces.py` (mock subprocess); standalone entry in `test_pipeline_contracts.py` |
 | Dataset | `test_dataset_compatibility.py` |
-| Logger | `test_interfaces.py` (call all six methods) |
+| Logger | `test_loggers.py` (make the six calls, then read the result back with the tracker's own library) |
+| Anything that starts an outside program | `test_external_tools.py` (a fake program that fails) and `test_real_sample.py` (the real one) |
 
 ## Behavioural over structural
 
@@ -138,9 +151,9 @@ Exception: `parameter_groups` keys are contract-level — assert on them.
 
 ## Sources
 
-- [tests/test_interfaces.py](https://github.com/Tinnifo/Metagenomic-Binning/blob/main/tests/test_interfaces.py)
-- [tests/test_dataset_compatibility.py](https://github.com/Tinnifo/Metagenomic-Binning/blob/main/tests/test_dataset_compatibility.py)
-- [tests/test_end_to_end.py](https://github.com/Tinnifo/Metagenomic-Binning/blob/main/tests/test_end_to_end.py)
+- [tests/test_interfaces.py](../../tests/test_interfaces.py)
+- [tests/test_dataset_compatibility.py](../../tests/test_dataset_compatibility.py)
+- [tests/test_end_to_end.py](../../tests/test_end_to_end.py)
 
 ## `test_contracts.py` and `test_pipeline_contracts.py`
 

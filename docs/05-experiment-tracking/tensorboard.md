@@ -1,6 +1,6 @@
 # TensorBoard
 
-Default tracker (see [TensorBoard docs](https://www.tensorflow.org/tensorboard/get_started) and the [PyTorch SummaryWriter API](https://pytorch.org/docs/stable/tensorboard.html)). The `Logger` Protocol is six methods — swap to W&B or MLflow by writing one class.
+Default tracker (see [TensorBoard docs](https://www.tensorflow.org/tensorboard/get_started) and the [PyTorch SummaryWriter API](https://pytorch.org/docs/stable/tensorboard.html)). MLflow and Weights & Biases are available too: see [choosing a tracker](choosing-a-tracker.md).
 
 ## What's logged
 
@@ -85,7 +85,7 @@ def log_checkpoint(self, path: Path, name: str = "checkpoint") -> None: ...
 def finish(self) -> None: ...
 ```
 
-Reference: `megobin/utils/no_op_logger.py` (all six are no-ops).
+Reference: `megobin/utils/no_op_logger.py` (all six are no-ops); `megobin/utils/mlflow_logger.py` and `megobin/utils/wandb_logger.py` are two complete examples. Add `configs/logger/<name>.yaml` and a test in `tests/test_loggers.py`.
 
 ## Quiet runs
 

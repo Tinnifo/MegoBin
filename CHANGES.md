@@ -13,6 +13,24 @@ This branch forked at 655b52e. `main` then gained two SemiBin2 fidelity fixes (9
 
 So the SemiBin2 numbers now follow `main`, not 655b52e. Checked on the synthetic 24-contig test dataset (`semibin2_longread`, seed 42, 3 epochs, CPU): the trained encoder weights of `main` and of the merged tree are bit-identical. In the "Observations about the SemiBin2 path" section below, the first three points (half-contig cannot-links, float32 loss, last partial batch) describe 655b52e and are fixed by those two commits; the "Numbers" section compares against 655b52e and predates the merge.
 
+## After the merge: install, tests, trackers (2026-12-05)
+
+Not part of the contract refactor; done on top of it once v2 was on `main`.
+
+**Install.** `pixi.toml` and `pixi.lock` replace `environment.yml`: one command (`pixi install`) builds the same environment on a Mac (Apple Silicon) and on Linux, CPU by default, with separate `gpu`, `checkm2` and `tracking` environments. Python is 3.11 or newer. DVC is gone. See [installation.md](docs/02-getting-started/installation.md).
+
+**Test run.** `python -m megobin.testrun` (`pixi run testrun`) bins a made-up dataset with a known answer, lists the outside programs it finds, and tries `hmmsearch` once.
+
+**Outside programs.** `megobin/utils/external.py` is the one place that knows which programs MegoBin starts. A missing program is named, with its purpose and how to install it. The pipeline looks the programs up right after the contract check, so a missing `hmmsearch` stops a run before training (exit code 3) instead of after it. `hmmsearch`, `prodigal`, `bedtools` and CheckM2 failures raise `ExternalToolError` instead of calling `sys.exit` or leaving a half-written file.
+
+**Tests.** A small stored sample in real formats (`tests/data/semibin_single_sample/`, from SemiBin, MIT) with expected results for the feature step and for marker calling; tests with fake outside programs that fail on purpose; tests for the trackers. Coverage is measured (70%, floor 65%) and ruff lints the code. All of it runs on a Mac and on Linux for every pull request. See [how MegoBin is tested](docs/07-testing/how-megobin-is-tested.md).
+
+**Trackers.** `logger=mlflow` and `logger=wandb` beside the default `logger=tensorboard`; both are optional packages. See [choosing a tracker](docs/05-experiment-tracking/choosing-a-tracker.md).
+
+**CheckM2 evaluator.** It now tells CheckM2 the extension of the bin files (`-x .fasta`; CheckM2 only reads `.fna` otherwise, so it used to find no bins), and can start CheckM2 through a launcher (`evaluator.command`), which is how `pixi run evaluate` reaches the `checkm2` environment.
+
+**Small things.** The scikit-learn `EfficiencyWarning` about unsorted sparse input is silenced around the DBSCAN sweep (taken from the closed pull request 6; the results are unchanged). The pair sampler link and the dataset link in the README slot table pointed at folders that do not exist and are fixed.
+
 ## What moved where
 
 | Before (655b52e) | After (v2-contracts) |

@@ -102,7 +102,7 @@ class Logger(Protocol):
     def finish(self) -> None: ...
 ```
 
-`TensorBoardLogger` (default), `NoOpLogger` (silent).
+`TensorBoardLogger` (default), `MLflowLogger` and `WandbLogger` (optional packages), `NoOpLogger` (silent). See [choosing a tracker](../05-experiment-tracking/choosing-a-tracker.md).
 
 ## How they compose
 
