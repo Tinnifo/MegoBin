@@ -69,3 +69,9 @@ CLAUDE.local.md
 mlruns/
 mlflow.db
 wandb/
+
+# Coverage data
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
