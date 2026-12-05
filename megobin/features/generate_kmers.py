@@ -2,8 +2,8 @@
 # https://github.com/BigDataBiology/SemiBin/blob/main/SemiBin/generate_kmer.py
 
 
-from itertools import product
 from collections import OrderedDict
+from itertools import product
 
 from megobin.utils.fasta import fasta_iter
 

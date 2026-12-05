@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from megobin.utils.external import ExternalToolError
+
 
 class CheckM2Evaluator:
     """Wrapper around the CheckM2 CLI.
@@ -66,9 +68,30 @@ class CheckM2Evaluator:
                 *self.extra_args,
             ]
 
-            subprocess.run(cmd, check=True)
+            try:
+                subprocess.run(cmd, check=True)
+            except FileNotFoundError as e:
+                raise ExternalToolError(
+                    f"`{self.command[0]}` was not found on PATH, so CheckM2 could not "
+                    "be started. CheckM2 lives in an environment of its own: use "
+                    "`pixi run evaluate bins_dir=...`, or pass "
+                    "'evaluator.command=[pixi,run,-e,checkm2,checkm2]'. "
+                    "See docs/02-getting-started/installation.md."
+                ) from e
+            except subprocess.CalledProcessError as e:
+                raise ExternalToolError(
+                    f"CheckM2 exited with code {e.returncode} "
+                    f"(command: {' '.join(cmd)}). Its own message is above. "
+                    "If it reports a missing database, download it once with "
+                    "`pixi run -e checkm2 checkm2 database --download`."
+                ) from e
 
             report = output_dir / "quality_report.tsv"
+            if not report.is_file():
+                raise ExternalToolError(
+                    "CheckM2 finished without an error but wrote no quality_report.tsv"
+                )
+
             df = pd.read_csv(report, sep="\t")
 
         df.columns = df.columns.str.strip().str.lower().str.replace(" ", "_")

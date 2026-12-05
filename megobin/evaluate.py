@@ -19,6 +19,7 @@ from hydra.utils import instantiate
 from omegaconf import DictConfig
 
 from megobin.evaluators.base import Evaluator
+from megobin.utils.external import ExternalToolError
 
 log = logging.getLogger(__name__)
 
@@ -36,7 +37,7 @@ def main(cfg: DictConfig) -> None:
     out_dir = Path(HydraConfig.get().runtime.output_dir)
     try:
         scores = evaluate(Path(cfg.bins_dir), evaluator)
-    except FileNotFoundError as e:
+    except (FileNotFoundError, ExternalToolError) as e:
         log.error("Evaluation not possible: %s", e)
         raise SystemExit(2)
     log.info("%s results:\n%s", type(evaluator).__name__, scores.to_string())
@@ -44,7 +45,7 @@ def main(cfg: DictConfig) -> None:
     summary = {
         "bins_dir": str(cfg.bins_dir),
         "evaluator": type(evaluator).__name__,
-        "n_bins": int(len(scores)),
+        "n_bins": len(scores),
         "mean_completeness": float(scores["completeness"].mean()) if len(scores) else None,
         "mean_contamination": float(scores["contamination"].mean()) if len(scores) else None,
     }

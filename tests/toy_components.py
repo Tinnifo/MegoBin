@@ -48,3 +48,30 @@ class GraphRefiner:
 
     def refine(self, bins: Bins, **inputs) -> Bins:
         return bins
+
+
+class RecordingLogger:
+    """A logger that keeps what it is given, so a test can read it back."""
+
+    scalars: list[tuple[str, float, int]] = []
+
+    def __init__(self):
+        type(self).scalars = []
+
+    def log_scalars(self, values, step):
+        type(self).scalars += [(k, float(v), int(step)) for k, v in values.items()]
+
+    def log_config(self, config):
+        pass
+
+    def log_text(self, key, text):
+        pass
+
+    def log_dataframe(self, key, df):
+        pass
+
+    def log_checkpoint(self, path, name="checkpoint"):
+        pass
+
+    def finish(self):
+        pass

@@ -1,6 +1,8 @@
 """Shared fixtures: a tiny synthetic dataset directory in the layout
 ``megobin.features.run_features`` writes (data.csv, data_split.csv, contigs.fasta)."""
 
+import os
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -12,6 +14,24 @@ from omegaconf import OmegaConf
 CONFIG_DIR = str((Path(__file__).parent.parent / "configs").resolve())
 N_CONTIGS = 24
 KMER_DIM = 136
+
+
+def require_program(name: str) -> None:
+    """Call at the top of a test that starts an outside program.
+
+    Without the program the test is skipped, so the suite still runs after a
+    plain ``pip install``. Inside the pixi environment the variable
+    ``MEGOBIN_EXTERNAL_TOOLS=required`` is set (see pixi.toml): there a missing
+    program is a failure, because that environment promises to contain it.
+    """
+    if shutil.which(name) is not None:
+        return
+    if os.environ.get("MEGOBIN_EXTERNAL_TOOLS") == "required":
+        pytest.fail(
+            f"`{name}` is not on PATH, but MEGOBIN_EXTERNAL_TOOLS=required says "
+            "this environment contains it."
+        )
+    pytest.skip(f"`{name}` is not installed here (pixi installs it)")
 
 
 def make_dataset(root: Path, n: int = N_CONTIGS, with_fasta: bool = True) -> Path:

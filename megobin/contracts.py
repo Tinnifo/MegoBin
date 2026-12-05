@@ -16,8 +16,9 @@ A failure names the component, the port and the missing labels.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any, Iterable, Mapping
+from typing import Any
 
 Labels = frozenset
 Needs = Mapping[str, "frozenset[str]"]
@@ -97,6 +98,14 @@ class Stage:
         """Adjust needs/provides to the available input ports (default: no-op)."""
 
     def check_inner(self) -> list[Problem]:
+        return []
+
+    def programs(self) -> list[str]:
+        """Outside programs (``hmmsearch`` ...) this stage will start.
+
+        The pipeline looks each one up before any compute, so a missing
+        program stops the run at once instead of after training.
+        """
         return []
 
     def run(self, data: dict[str, Any], ctx: Any) -> dict[str, Any]:

@@ -2,13 +2,24 @@
 
 Usage:
     python -m megobin.testrun
+    python -m megobin.testrun --require-programs    (what `pixi run testrun` does)
 
-Builds a small synthetic dataset with a known answer (3 genomes, 12 contigs
-each), runs the ``semibin2_longread`` experiment on it (features -> embedder
--> filter -> binner) and compares the bins with the genomes the contigs were
-drawn from. Takes about a minute on a laptop CPU. Needs no external program:
-marker genes are given as a table, so ``hmmsearch`` is not called, and bins
-are not scored, so CheckM2 is not needed.
+Does three things, in about a minute on a laptop CPU:
+
+1. Builds a small synthetic dataset with a known answer (3 genomes, 12 contigs
+   each), runs the ``semibin2_longread`` experiment on it (features -> embedder
+   -> filter -> binner) and compares the bins with the genomes the contigs were
+   drawn from. Marker genes are given as a table here, so this part needs no
+   outside program.
+2. Lists the outside programs MegoBin can start (``hmmsearch``, ``bedtools``,
+   ...) and whether each is found.
+3. If ``hmmsearch`` is found, runs it once on the test contigs with MegoBin's
+   marker gene file, to see that the two work together.
+
+After a plain ``pip install`` the outside programs are absent; that is
+reported but does not fail the test run. With ``--require-programs`` a missing
+or broken ``hmmsearch`` or ``bedtools`` fails it: use that in an environment
+that is supposed to contain them, such as the pixi one.
 
 The data are made up. A pass says the installation works; it says nothing
 about binning quality on real metagenomes.
@@ -71,7 +82,36 @@ def make_dataset(root: Path, seed: int = 0) -> tuple[dict[str, int], dict[str, l
     return genome_of, markers
 
 
-def run(workdir: Path, seed: int = 42) -> bool:
+def check_programs(fasta: Path, workdir: Path, required: bool) -> list[tuple[str, bool]]:
+    """Report the outside programs and try ``hmmsearch`` once. Returns checks."""
+    from megobin.utils import external
+
+    found = external.report()
+    print()
+    print(external.format_report(found))
+
+    checks: list[tuple[str, bool]] = []
+    by_name = {item.program.name: item for item in found}
+    if required:
+        for item in found:
+            if not item.program.optional:
+                checks.append((f"{item.program.name} is installed and starts", item.ok))
+    if by_name["hmmsearch"].ok:
+        from megobin.utils.markers import estimate_seeds
+
+        try:
+            # Random sequences carry no marker genes: what is checked is that
+            # hmmsearch reads MegoBin's marker file and finishes.
+            estimate_seeds(str(fasta), 1000, 1, output=str(workdir), orf_finder="fast-naive")
+            ran = (workdir / "markers.hmmout").is_file()
+        except external.ExternalToolError as e:
+            print(f"  hmmsearch: {e}")
+            ran = False
+        checks.append(("hmmsearch ran on the test contigs with MegoBin's marker file", ran))
+    return checks
+
+
+def run(workdir: Path, seed: int = 42, require_programs: bool = False) -> bool:
     """Run the pipeline on the synthetic dataset. Returns True on a pass."""
     from hydra import compose, initialize_config_dir
     from omegaconf import OmegaConf
@@ -120,6 +160,9 @@ def run(workdir: Path, seed: int = 42) -> bool:
             n_binned == len(genome_of),
         ),
     ]
+    checks += check_programs(
+        workdir / "dataset" / "contigs.fasta", workdir / "programs", require_programs
+    )
     print()
     for text, ok in checks:
         print(f"  [{'ok' if ok else 'FAILED'}] {text}")
@@ -139,6 +182,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Directory to keep the dataset and the run in (default: a temporary one).",
     )
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--require-programs",
+        action="store_true",
+        help="Fail if hmmsearch or bedtools is missing (default: report only).",
+    )
     parser.add_argument("-v", "--verbose", action="store_true", help="Show the pipeline log.")
     args = parser.parse_args(argv)
 
@@ -147,9 +195,9 @@ def main(argv: list[str] | None = None) -> int:
         format="%(levelname)s %(name)s: %(message)s",
     )
     if args.out is not None:
-        return 0 if run(args.out.resolve(), args.seed) else 1
+        return 0 if run(args.out.resolve(), args.seed, args.require_programs) else 1
     with tempfile.TemporaryDirectory(prefix="megobin-testrun-") as tmp:
-        ok = run(Path(tmp), args.seed)
+        ok = run(Path(tmp), args.seed, args.require_programs)
         print("(temporary directory, removed now; pass --out DIR to keep it)")
     return 0 if ok else 1
 

@@ -5,10 +5,12 @@
 import logging
 import os
 import tempfile
+import warnings
 from collections import defaultdict
 
 import numpy as np
 from sklearn.cluster import dbscan
+from sklearn.exceptions import EfficiencyWarning
 from sklearn.neighbors import kneighbors_graph
 
 
@@ -80,6 +82,23 @@ class DBSCANEnsembleBinner:
 
         self._logger = logging.getLogger(__name__)
         self._marker_per_row_cache: list[list[str]] | None = None
+
+    @staticmethod
+    def programs_for(config) -> list[str]:
+        """Outside programs a binner built from *config* will start.
+
+        Marker genes come from ``hmmsearch`` unless the caller hands over a
+        ready ``contig_to_marker`` table.
+        """
+        if config.get("contig_to_marker") is not None:
+            return []
+        programs = ["hmmsearch"]
+        if (
+            config.get("orf_finder", "fast-naive") == "prodigal"
+            and config.get("prodigal_output_faa") is None
+        ):
+            programs.append("prodigal")
+        return programs
 
     def _resolve_markers(self, n_rows: int) -> list[list[str]]:
         """Return a list of marker-id lists, one per embedding row.
@@ -185,16 +204,28 @@ class DBSCANEnsembleBinner:
             else None
         )
         results = []
-        for eps in self.eps_values:
-            _, labels = dbscan(
-                dist_matrix,
-                eps=eps,
-                min_samples=self.min_samples,
-                n_jobs=self.n_jobs,
-                metric="precomputed",
-                sample_weight=sample_weight,
+        # `kneighbors_graph` already orders each row's neighbours by distance,
+        # but DBSCAN's precomputed path copies the matrix and calls `setdiag`
+        # to add self-distances, which undoes the sort. sklearn then sorts
+        # again itself (correctly) and warns once per eps value. Sorting here
+        # would not help, since `setdiag` runs afterwards, so this one harmless
+        # warning is silenced around the sweep.
+        with warnings.catch_warnings():
+            warnings.filterwarnings(
+                "ignore",
+                message="Precomputed sparse input was not sorted by row values",
+                category=EfficiencyWarning,
             )
-            results.append(np.asarray(labels))
+            for eps in self.eps_values:
+                _, labels = dbscan(
+                    dist_matrix,
+                    eps=eps,
+                    min_samples=self.min_samples,
+                    n_jobs=self.n_jobs,
+                    metric="precomputed",
+                    sample_weight=sample_weight,
+                )
+                results.append(np.asarray(labels))
         return results
 
     def _select_best_bin(

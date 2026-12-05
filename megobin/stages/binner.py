@@ -30,6 +30,10 @@ class BinnerStage(Stage):
         self.cls = cls
         super().__init__(needs=cls.needs, provides=cls.provides)
 
+    def programs(self) -> list[str]:
+        programs_for = getattr(self.cls, "programs_for", None)
+        return list(programs_for(self.config)) if programs_for is not None else []
+
     def run(self, data: dict[str, Any], ctx: Any) -> dict[str, Any]:
         port, label = self.cls.embedding
         emb: Embedding = data[port]
