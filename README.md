@@ -1,7 +1,6 @@
 # MegoBin
 
 <p align="center"><img src="msc/pipeline.png" width="840" alt="MegoBin pipeline, left to right: contigs pass through the Features, Encoder, Filter and Binner slots to give bins, with an optional Refiner; the Evaluator is a separate entry point that scores completeness and contamination. Each slot is drawn as a stack of cards because its part can be swapped: above the Encoder slot, which holds SemiBin2, an UncertainGen encoder card is shown with a swap arrow."></p>
-<p align="center"><sub>Figure created with <a href="https://BioRender.com">BioRender.com</a></sub></p>
 
 MegoBin is a modular research pipeline for metagenomic binning. It is built from slots. A slot is a place that takes one part, and the part can be swapped. The encoder and the binner are two of the slots, and the table below lists them all. A slot is defined by a Python `Protocol` and filled through a [Hydra](https://hydra.cc/) YAML config, so adding a new method means writing one Python file and one config, plus a test.
 
