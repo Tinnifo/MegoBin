@@ -1,7 +1,6 @@
 # MegoBin
 
 <p align="center"><img src="msc/pipeline.png" width="840" alt="MegoBin pipeline, left to right: contigs pass through the Features, Encoder, Filter and Binner slots to give bins, with an optional Refiner; the Evaluator is a separate entry point that scores completeness and contamination. Each slot is drawn as a stack of cards because its part can be swapped: above the Encoder slot, which holds SemiBin2, an UncertainGen encoder card is shown with a swap arrow."></p>
-<p align="center"><sub>Figure created with <a href="https://BioRender.com">BioRender.com</a></sub></p>
 
 MegoBin is a modular research pipeline for metagenomic binning. It is built from slots. A slot is a place that takes one part, and the part can be swapped. The encoder and the binner are two of the slots, and the table below lists them all. A slot is defined by a Python `Protocol` and filled through a [Hydra](https://hydra.cc/) YAML config, so adding a new method means writing one Python file and one config, plus a test.
 
@@ -154,3 +153,5 @@ The tests cover each part alone, whole pipeline runs, a small stored sample in r
 - Tutorials: [the notebooks](docs/04-tutorials/notebooks.md), [run experiments from the command line](docs/04-tutorials/how-to-run-experiments-from-cli.md), [add a new encoder](docs/04-tutorials/add-a-new-encoder.md)
 - Experiment tracking: [choosing a tracker](docs/05-experiment-tracking/choosing-a-tracker.md) (TensorBoard, MLflow, Weights & Biases), [TensorBoard](docs/05-experiment-tracking/tensorboard.md), [checkpoints](docs/05-experiment-tracking/checkpoints.md)
 - Testing: [how MegoBin is tested](docs/07-testing/how-megobin-is-tested.md), [testing new components](docs/07-testing/testing-new-components.md)
+
+<sub>The pipeline figure at the top was created with <a href="https://BioRender.com">BioRender.com</a>.</sub>
