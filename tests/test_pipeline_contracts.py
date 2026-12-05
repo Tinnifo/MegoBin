@@ -267,6 +267,52 @@ class TestStandaloneEvaluator:
             df = evaluate(bins, CheckM2Evaluator())
         assert list(df.columns) == ["completeness", "contamination"]
 
+    def test_checkm2_can_be_started_through_a_launcher(self, tmp_path):
+        from unittest.mock import patch
+
+        from megobin.evaluators.checkm2 import CheckM2Evaluator
+
+        bins = tmp_path / "bins"
+        bins.mkdir()
+        seen = []
+
+        def fake_run(cmd, **kwargs):
+            seen.append(cmd)
+            out = Path(cmd[cmd.index("-o") + 1])
+            (out / "quality_report.tsv").write_text(
+                "Name\tCompleteness\tContamination\nbin_0000\t90\t2\n"
+            )
+
+        launcher = ["pixi", "run", "-e", "checkm2", "checkm2"]
+        with patch("subprocess.run", side_effect=fake_run):
+            CheckM2Evaluator(command=launcher).score(bins)
+            CheckM2Evaluator().score(bins)
+        assert seen[0][:6] == [*launcher, "predict"]
+        assert seen[1][:2] == ["checkm2", "predict"]
+
+    def test_checkm2_is_told_the_extension_of_the_bin_files(self, tmp_path):
+        from unittest.mock import patch
+
+        from megobin.evaluators.checkm2 import CheckM2Evaluator
+
+        bins = tmp_path / "bins"
+        bins.mkdir()
+        (bins / "bin_0000.fasta").write_text(">c\nACGT\n")
+        seen = []
+
+        def fake_run(cmd, **kwargs):
+            seen.append(cmd)
+            out = Path(cmd[cmd.index("-o") + 1])
+            (out / "quality_report.tsv").write_text(
+                "Name\tCompleteness\tContamination\nbin_0000\t90\t2\n"
+            )
+
+        with patch("subprocess.run", side_effect=fake_run):
+            CheckM2Evaluator().score(bins)
+            CheckM2Evaluator(extra_args=["-x", ".fa"]).score(bins)
+        assert seen[0][seen[0].index("-x") + 1] == ".fasta"
+        assert seen[1].count("-x") == 1 and seen[1][seen[1].index("-x") + 1] == ".fa"
+
     def test_method_pipeline_no_longer_runs_an_evaluator(self, dataset, tmp_path):
         cfg = compose_experiment("semibin2_longread", dataset, "trainer.epochs=1")
         assert "evaluator" not in cfg
