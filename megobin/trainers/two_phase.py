@@ -1,9 +1,10 @@
 import logging
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Any, Callable, Iterable, TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import torch
-import torch.nn as nn
+from torch import nn
 from torch.utils.data import DataLoader, Dataset
 
 from megobin.data.base import PairSampler

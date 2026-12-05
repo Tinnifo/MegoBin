@@ -16,11 +16,11 @@ import pytest
 import torch
 
 from megobin.binners.semibin_2 import DBSCANEnsembleBinner
+from megobin.contracts import ContractError
+from megobin.encoders.uncertaingen import UncertainGenEncoder
 from megobin.evaluators.checkm2 import CheckM2Evaluator
 from megobin.losses.hinge_contrastive import HingeContrastiveLoss
 from megobin.losses.mahalanobis_bce import MahalanobisBCELoss
-from megobin.encoders.uncertaingen import UncertainGenEncoder
-from megobin.contracts import ContractError
 from megobin.z import Z
 
 
@@ -182,6 +182,8 @@ class TestCheckM2Evaluator:
             out_dir = Path(cmd[cmd.index("-o") + 1])
             (out_dir / "quality_report.tsv").write_text(bad_tsv)
 
-        with patch("subprocess.run", side_effect=fake_run):
-            with pytest.raises(KeyError, match="completeness"):
-                evaluator.score(Path("/fake/bins"))
+        with (
+            patch("subprocess.run", side_effect=fake_run),
+            pytest.raises(KeyError, match="completeness"),
+        ):
+            evaluator.score(Path("/fake/bins"))

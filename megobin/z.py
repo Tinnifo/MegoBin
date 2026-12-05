@@ -6,8 +6,9 @@ needs* (``needs``); the labels of a :class:`Z` are the fields that are set.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from typing import Any, Generic, Iterable, Mapping, TypeVar
+from typing import Any, Generic, TypeVar
 
 from megobin.contracts import ContractError, Problem
 
@@ -64,6 +65,6 @@ class Z(Generic[T]):
             )
 
 
-def as_z(x: Any) -> "Z[Any]":
+def as_z(x: Any) -> Z[Any]:
     """Accept a bare tensor as ``Z(mu=x)`` (convenience for mean-only callers)."""
     return x if isinstance(x, Z) else Z(mu=x)

@@ -47,7 +47,7 @@ class UncertaintyFilter:
             cov.max(axis=1) if self.metric == "max_variance" else cov.mean(axis=1)
         )
         n = len(score)
-        n_keep = max(1, int(round(n * (1 - self.ratio))))
+        n_keep = max(1, int(round(n * (1 - self.ratio))))  # noqa: RUF046
         keep_idx = np.argsort(score, kind="stable")[:n_keep]
         keep_idx.sort()
         keep_mask = np.zeros(n, dtype=bool)

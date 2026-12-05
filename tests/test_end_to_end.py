@@ -10,8 +10,8 @@ import numpy as np
 import torch
 
 from megobin.data.uncertain_gen_sampler import UncertainGenPairSampler
-from megobin.losses.mahalanobis_bce import MahalanobisBCELoss
 from megobin.encoders.uncertaingen import UncertainGenEncoder
+from megobin.losses.mahalanobis_bce import MahalanobisBCELoss
 from megobin.trainers.single_phase import SinglePhaseTrainer
 
 

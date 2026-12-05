@@ -1,8 +1,13 @@
 name: ci
 
 # Builds the environments exactly as the installation page describes them, on
-# Mac and on Linux, and runs the test run in each. If this is green, the
-# install instructions work.
+# Mac and on Linux, and checks MegoBin in each. If this is green, the install
+# instructions work and the tests pass on both systems.
+#
+#   pixi        the default environment: test run, tests with coverage, lint, types
+#   tracking    the optional trackers (MLflow, Weights & Biases)
+#   checkm2     the CheckM2 environment installs and starts
+#   pyproject   a plain `pip install`, without pixi and without HMMER or bedtools
 
 on:
   pull_request:
@@ -24,15 +29,41 @@ jobs:
           pixi-version: v0.86.0
           locked: true
           cache: true
+      # Fails if HMMER or bedtools is missing from the environment.
       - name: Test run (installation check)
         run: pixi run testrun
-      - name: Tests
-        run: pixi run test
+      # In this environment a test that needs HMMER or bedtools fails instead of
+      # being skipped (MEGOBIN_EXTERNAL_TOOLS=required, set in pixi.toml).
+      - name: Tests, with coverage
+        run: pixi run test-cov
+      - name: Coverage table
+        if: always()
+        run: pixi run python -m coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Lint
+        if: matrix.os == 'ubuntu-latest'
+        run: pixi run lint
       - name: Type check
         if: matrix.os == 'ubuntu-latest'
         run: pixi run typecheck
-      - name: External programs are present
-        run: pixi run hmmsearch -h > /dev/null
+
+  tracking:
+    name: tracking environment (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          pixi-version: v0.86.0
+          locked: true
+          environments: tracking
+      # MLflow writes to a temporary SQLite file and W&B runs offline, so this
+      # needs no account and no network.
+      - name: Tracker tests (TensorBoard, MLflow, Weights & Biases)
+        run: pixi run -e tracking pytest tests/test_loggers.py
 
   checkm2:
     name: checkm2 environment (${{ matrix.os }})
@@ -54,7 +85,9 @@ jobs:
   pyproject:
     # pixi brings extra packages along with PyTorch, so it can hide a package
     # that is missing from pyproject.toml. This job installs from pyproject.toml
-    # alone, which is what a published package would do.
+    # alone, which is what a published package would do. HMMER and bedtools are
+    # absent here: the test run reports that, and the tests that need them are
+    # skipped.
     name: pyproject.toml alone (pip, ubuntu-latest)
     runs-on: ubuntu-latest
     steps:
@@ -62,6 +95,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install -e .
+      - run: pip install -e ".[dev]"
       - name: Test run (installation check)
         run: python -m megobin.testrun
+      - name: Tests
+        run: pytest

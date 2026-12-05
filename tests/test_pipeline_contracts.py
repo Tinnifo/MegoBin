@@ -11,9 +11,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from megobin.contracts import ContractError, Stage
-from megobin.pipeline import make_plan, run_pipeline, build_stages
+from megobin.contracts import ContractError
 from megobin.manifest import Manifest
+from megobin.pipeline import build_stages, make_plan, run_pipeline
 from megobin.ports import Bins
 from tests.conftest import compose_experiment
 

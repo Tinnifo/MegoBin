@@ -2,13 +2,14 @@
 # https://github.com/BigDataBiology/SemiBin/blob/main/SemiBin/fasta.py
 
 
-from typing import Iterator, Tuple, Union, TextIO
+from collections.abc import Iterator
+from typing import TextIO
 
 
 def fasta_iter(
-    fname: Union[str, TextIO],
+    fname: str | TextIO,
     full_header: bool = False,
-) -> Iterator[Tuple[str, str]]:
+) -> Iterator[tuple[str, str]]:
     """Iterate over a (possibly compressed) FASTA file or open handle.
 
     Parameters

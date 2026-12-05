@@ -26,6 +26,9 @@ dependencies = [
 [project.optional-dependencies]
 # Only for hpc/Snakefile.
 workflow = ["snakemake>=8.0"]
+# Experiment trackers besides TensorBoard: logger=mlflow, logger=wandb.
+mlflow = ["mlflow>=2.9"]
+wandb = ["wandb>=0.16"]
 dev = [
     "pytest",
     "pytest-cov",
@@ -41,9 +44,51 @@ include = ["megobin*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-filterwarnings = [
-    "ignore:Precomputed sparse input was not sorted by row values",
+
+[tool.ruff]
+target-version = "py311"
+extend-exclude = [
+    # Reference code from the UncertainGen authors, kept for comparison. It is
+    # not importable (its own imports are not dependencies of MegoBin).
+    "megobin/utils/UG.utils.py",
+    # A copy of the python-atomicwrites package, left as its authors wrote it.
+    "megobin/utils/atomicwrite.py",
 ]
+
+[tool.ruff.lint]
+# ruff's default rule set, with one rule switched off:
+ignore = [
+    # "Mutable class attribute". Components declare `needs`, `provides` and
+    # `bindings` as class-level dicts and sets: that is the contract mechanism,
+    # and they are read, never changed.
+    "RUF012",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Ported from SemiBin; each file names its origin in its first lines. Findings
+# that are only about style are left alone there, so the code stays comparable
+# with the original. Real errors (undefined names, unused imports) still count.
+"megobin/features/feature_merge.py" = ["SIM102", "SIM115"]
+"megobin/features/generate_abundance.py" = ["SIM102", "RUF059"]
+"megobin/utils/SemiBin_utils.py" = ["N999", "SIM102", "SIM115", "PIE810"]
+"megobin/utils/naive_orffinder.py" = ["SIM102"]
+"megobin/utils/orffinding.py" = ["SIM115", "BLE001"]
+
+[tool.coverage.run]
+source = ["megobin"]
+omit = [
+    # Never imported at run time: it only exists for mypy to check that each
+    # component fits its Protocol.
+    "megobin/_protocol_check.py",
+    "megobin/utils/UG.utils.py",
+]
+
+[tool.coverage.report]
+# The share of lines of megobin/ that the tests run. `pixi run coverage` fails
+# below this floor, so coverage cannot drop without someone deciding it may.
+fail_under = 65
+skip_covered = true
+show_missing = true
 
 [tool.mypy]
 files = ["megobin"]

@@ -30,9 +30,20 @@ samtools = "*"
 # MegoBin itself, editable: edits in this folder take effect without reinstalling.
 megobin = { path = ".", editable = true, extras = ["dev"] }
 
+[activation.env]
+# Tests that start an outside program are skipped where it is absent. In this
+# environment it must be there, so they fail instead (see tests/conftest.py).
+MEGOBIN_EXTERNAL_TOOLS = "required"
+
 [tasks]
-testrun = "python -m megobin.testrun"
+# --require-programs: this environment contains HMMER and bedtools, so a
+# missing one is a failure here (after a plain pip install it is only reported).
+testrun = "python -m megobin.testrun --require-programs"
 test = "pytest"
+# The same tests, plus a table of which lines of megobin/ they ran. Fails if
+# the total drops below the floor set in pyproject.toml ([tool.coverage.report]).
+test-cov = "pytest --cov --cov-report=term"
+lint = "ruff check megobin tests"
 typecheck = "mypy megobin"
 # Score bins with the CheckM2 of the `checkm2` environment:
 #   pixi run evaluate bins_dir=outputs/<date>/<time>/bins
@@ -45,6 +56,14 @@ platforms = ["linux-64-cuda"]
 [feature.gpu.dependencies]
 pytorch-gpu = "*"
 
+# --- Other experiment trackers: pixi run -e tracking <command> ------------------
+# TensorBoard is in the default environment. MLflow and Weights & Biases are
+# optional (logger=mlflow, logger=wandb) and live here, on top of the default
+# environment and with the same package versions.
+[feature.tracking.dependencies]
+mlflow = ">=2.9"
+wandb = ">=0.16"
+
 # --- CheckM2, the judge, in an environment of its own ---------------------------
 # CheckM2 pins versions that do not fit next to the training stack, so it is kept
 # apart. Download its database once: pixi run -e checkm2 checkm2 database --download
@@ -53,4 +72,5 @@ checkm2 = ">=1.1"
 
 [environments]
 gpu = ["gpu"]
+tracking = { features = ["tracking"], solve-group = "default" }
 checkm2 = { features = ["checkm2"], no-default-feature = true }

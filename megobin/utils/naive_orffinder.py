@@ -1,8 +1,8 @@
 # This module has been adapted from:
 # https://github.com/BigDataBiology/SemiBin/blob/main/SemiBin/naive_orffinder.py
 
-from collections import namedtuple
 import multiprocessing as mp
+from collections import namedtuple
 from os import path
 
 from . import fasta
@@ -139,6 +139,5 @@ def run_naiveorf(fasta_path, num_process, output):
             ctx = mp.get_context("spawn")
             with ctx.Pool(processes=min(num_process, MAX_PROCESS_ORFS)) as p:
                 outs = p.imap(get_orfs, fasta.fasta_iter(fasta_path), chunksize=8)
-                for o in outs:
-                    out.write(o)
+                out.writelines(outs)
     return oname

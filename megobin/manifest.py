@@ -44,7 +44,7 @@ class Manifest:
         root: Path,
         name: str,
         signals: list[str] | None = None,
-    ) -> "Manifest":
+    ) -> Manifest:
         m = cls(name=name, root=Path(root))
         if signals is not None:
             m.ports["signals"] = frozenset(str(s) for s in signals)
@@ -66,7 +66,7 @@ class Manifest:
         return m
 
     @classmethod
-    def from_cfg(cls, cfg: DictConfig) -> "Manifest":
+    def from_cfg(cls, cfg: DictConfig) -> Manifest:
         """``cfg.dataset`` is a capability descriptor dict (see configs/dataset/).
 
         The legacy scalar form ``dataset: <name>`` still resolves via ``data_dir``.
