@@ -94,6 +94,8 @@ Coverage tells you which lines ran and nothing about whether the results were ri
 
 `.github/workflows/ci.yml` runs all of this on every pull request and on `main`, on a Mac and on Linux. The table is in [installation.md](../02-getting-started/installation.md#what-is-checked).
 
+`.github/workflows/publish.yml` builds the package on every pull request, as a release would, and installs and runs it. [Publishing a release](../08-releasing/publishing-a-release.md) describes it.
+
 ## Where the ideas come from
 
 | Idea | Seen in | Here |

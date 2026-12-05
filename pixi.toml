@@ -48,6 +48,9 @@ typecheck = "mypy megobin"
 # Score bins with the CheckM2 of the `checkm2` environment:
 #   pixi run evaluate bins_dir=outputs/<date>/<time>/bins
 evaluate = "python -m megobin.evaluate 'evaluator.command=[pixi,run,-e,checkm2,checkm2]'"
+# Remakes msc/pipeline_1680.png, the copy of the README picture that pypi.org
+# shows. Run it after msc/pipeline.png has changed.
+small-picture = "python msc/make_small_picture.py"
 
 # --- GPU (Linux with an NVIDIA card): pixi run -e gpu <command> -----------------
 [feature.gpu]

@@ -153,3 +153,4 @@ The tests cover each part alone, whole pipeline runs, a small stored sample in r
 - Tutorials: [the notebooks](docs/04-tutorials/notebooks.md), [run experiments from the command line](docs/04-tutorials/how-to-run-experiments-from-cli.md), [add a new encoder](docs/04-tutorials/add-a-new-encoder.md)
 - Experiment tracking: [choosing a tracker](docs/05-experiment-tracking/choosing-a-tracker.md) (TensorBoard, MLflow, Weights & Biases), [TensorBoard](docs/05-experiment-tracking/tensorboard.md), [checkpoints](docs/05-experiment-tracking/checkpoints.md)
 - Testing: [how MegoBin is tested](docs/07-testing/how-megobin-is-tested.md), [testing new components](docs/07-testing/testing-new-components.md)
+- Releasing: [publishing a release](docs/08-releasing/publishing-a-release.md)
