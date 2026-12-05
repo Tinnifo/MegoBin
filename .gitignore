@@ -64,3 +64,8 @@ CLAUDE.local.md
 # Local environments (pixi builds .pixi/)
 .pixi/
 .venv/
+
+# Experiment trackers (local stores)
+mlruns/
+mlflow.db
+wandb/

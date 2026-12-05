@@ -1,0 +1,13 @@
+# Optional: needs the package `wandb` (pixi: the `tracking` environment;
+# pip: pip install -e ".[wandb]"). See docs/05-experiment-tracking/choosing-a-tracker.md.
+_target_: megobin.utils.wandb_logger.WandbLogger
+project: megobin
+entity: null     # your W&B user or team; null: your default
+name: null       # null: W&B invents a name
+group: null      # e.g. a hypothesis id, to group runs in the UI
+tags: null       # e.g. [semibin2, baseline]
+# null: upload (needs `wandb login` once, or WANDB_API_KEY).
+# offline: write to disk only, no account needed; upload later with `wandb sync`.
+mode: null
+# W&B keeps its local files in <dir>/wandb: inside this run's output folder.
+dir: ${hydra:runtime.output_dir}

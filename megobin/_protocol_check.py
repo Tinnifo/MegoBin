@@ -13,11 +13,11 @@ themselves.
 from megobin.binners.base import Binner
 from megobin.binners.semibin_2 import DBSCANEnsembleBinner
 from megobin.data.base import PairSampler
-from megobin.data.uncertain_gen_sampler import UncertainGenPairSampler
 from megobin.data.semibin2_sampler import SemiBin2PairSampler
+from megobin.data.uncertain_gen_sampler import UncertainGenPairSampler
 from megobin.encoders.base import Encoder
-from megobin.encoders.uncertaingen import UncertainGenEncoder
 from megobin.encoders.semibin_2 import SemiBin2Encoder
+from megobin.encoders.uncertaingen import UncertainGenEncoder
 from megobin.evaluators.base import Evaluator
 from megobin.evaluators.checkm2 import CheckM2Evaluator
 from megobin.filters.base import Filter
@@ -26,14 +26,17 @@ from megobin.filters.uncertainty import UncertaintyFilter
 from megobin.losses.base import ContrastiveLoss
 from megobin.losses.hinge_contrastive import HingeContrastiveLoss
 from megobin.losses.mahalanobis_bce import MahalanobisBCELoss
+from megobin.refiners.base import Refiner
+from megobin.refiners.no_op import IdentityRefiner
 from megobin.trainers.base import Trainer
 from megobin.trainers.single_phase import SinglePhaseTrainer
 from megobin.trainers.two_phase import TwoPhaseTrainer
 from megobin.utils.logger import Logger
+from megobin.utils.mlflow_logger import MLflowLogger
 from megobin.utils.no_op_logger import NoOpLogger
 from megobin.utils.tensorboard_logger import TensorBoardLogger
-from megobin.refiners.base import Refiner
-from megobin.refiners.no_op import IdentityRefiner
+from megobin.utils.wandb_logger import WandbLogger
+
 
 def _encoder_inst() -> Encoder:
     return UncertainGenEncoder(input_dim=1, hidden_dim=1, embedding_dim=1)
@@ -51,4 +54,6 @@ _trainer_single: type[Trainer] = SinglePhaseTrainer
 _trainer_two: type[Trainer] = TwoPhaseTrainer
 _logger_noop: type[Logger] = NoOpLogger
 _logger_tensorboard: type[Logger] = TensorBoardLogger
+_logger_mlflow: type[Logger] = MLflowLogger
+_logger_wandb: type[Logger] = WandbLogger
 _refiner_identity: type[Refiner] = IdentityRefiner
