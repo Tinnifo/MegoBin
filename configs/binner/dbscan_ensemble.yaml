@@ -5,4 +5,4 @@ min_bin_size: 1
 k_neighbours: 200
 n_total_markers: 107
 orf_finder: fast-naive
-num_process: 0
+num_process: 0   # processes for the marker step; 0: all CPUs (as in SemiBin)

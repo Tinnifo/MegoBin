@@ -16,11 +16,13 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from megobin.binners.semibin_2 import DBSCANEnsembleBinner
 from megobin.evaluators.checkm2 import CheckM2Evaluator
 from megobin.features import run_features
 from megobin.pipeline import run_pipeline
 from megobin.utils import external
 from megobin.utils.external import ExternalToolError
+from megobin.utils.fasta import fasta_iter
 from megobin.utils.markers import estimate_seeds
 from tests.conftest import compose_experiment
 from tests.update_expected import SAMPLE
@@ -158,6 +160,28 @@ def test_hmmsearch_without_hits_gives_no_markers_and_no_error(tmp_path, only_on_
     )
     seeds = estimate_seeds(str(FASTA), 1000, 1, output=str(tmp_path / "m"), orf_finder="fast-naive")
     assert list(seeds) == []
+
+
+@pytest.mark.parametrize("asked, used", [(0, os.cpu_count() or 1), (1, 1), (3, 3)])
+def test_zero_processes_means_all_cpus_as_in_semibin(asked, used):
+    assert DBSCANEnsembleBinner(num_process=asked)._workers() == used
+
+
+def test_marker_step_runs_with_the_default_number_of_processes(tmp_path, only_on_path):
+    """The default ``num_process: 0`` once reached the ORF finder as a pool of
+    0 processes, and the run stopped there with a ``ValueError``."""
+    fake_program(
+        only_on_path,
+        "hmmsearch",
+        'while [ "$1" != "--domtblout" ]; do shift; done\n'
+        "echo '# target name  accession  tlen  query name' > \"$2\"",
+    )
+    names = [header for header, _ in fasta_iter(str(FASTA))]
+    binner = DBSCANEnsembleBinner(
+        contig_fasta=FASTA, contig_names=names, output_dir=tmp_path / "markers"
+    )
+    assert binner.num_process == 0
+    assert binner._resolve_markers(len(names)) == [[] for _ in names]
 
 
 # ---------------------------------------------------------------- bedtools

@@ -6,8 +6,10 @@ name: ci
 #
 #   pixi        the default environment: test run, tests with coverage, lint, types
 #   tracking    the optional trackers (MLflow, Weights & Biases)
+#   notebooks   the marimo notebooks in notebooks/ run from start to finish
 #   checkm2     the CheckM2 environment installs and starts
-#   pyproject   a plain `pip install`, without pixi and without HMMER or bedtools
+#   pyproject   a plain `pip install`, without pixi and without HMMER or bedtools,
+#               then the built package on its own
 
 on:
   pull_request:
@@ -65,6 +67,29 @@ jobs:
       - name: Tracker tests (TensorBoard, MLflow, Weights & Biases)
         run: pixi run -e tracking pytest tests/test_loggers.py
 
+  notebooks:
+    name: notebooks environment (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          pixi-version: v0.86.0
+          locked: true
+          environments: notebooks
+      # marimo's own check of the notebook files: every cell parses, no name is
+      # defined in two cells, no cell depends on itself.
+      - name: Check the notebook files
+        run: pixi run -e notebooks marimo check notebooks/
+      # Runs every cell of both notebooks and compares the bins with the known
+      # answer. Each notebook trains a small network, so this takes a few minutes.
+      - name: Run the notebooks
+        run: pixi run -e notebooks pytest tests/test_notebooks.py
+
   checkm2:
     name: checkm2 environment (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -100,3 +125,13 @@ jobs:
         run: python -m megobin.testrun
       - name: Tests
         run: pytest
+      # The steps above use an editable install, which reads configs/ from this
+      # folder. A published package has to carry the config files itself. So:
+      # build the package, install it in place of the editable one, and run the
+      # test run from another folder, where this checkout cannot be imported.
+      - name: Test run from the built package
+        run: |
+          pip install --force-reinstall --no-deps .
+          cd "$RUNNER_TEMP"
+          python -c "import megobin; print('configs:', megobin.CONFIG_DIR); assert 'site-packages' in str(megobin.CONFIG_DIR)"
+          python -m megobin.testrun

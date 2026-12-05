@@ -15,7 +15,15 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def git_sha() -> str:
-    """Commit of the MegoBin checkout, or ``"unknown"`` outside a git repository."""
+    """Commit of the MegoBin checkout, or ``"unknown"`` where there is none.
+
+    An installed package (``pip install`` without ``-e``) is not a checkout: its
+    folder may still sit inside some other git repository, whose commit says
+    nothing about MegoBin, so git is only asked next to MegoBin's own
+    ``pyproject.toml``.
+    """
+    if not (PROJECT_ROOT / "pyproject.toml").is_file():
+        return "unknown"
     try:
         return (
             subprocess.check_output(

@@ -1,6 +1,6 @@
 # Choosing an experiment tracker
 
-A tracker records what a run did: its config, the loss over time, the checkpoint. MegoBin has four, and you pick one with one word on the command line.
+A tracker records what a run did: its config, the loss over time, the checkpoint. MegoBin has three, and you pick one, or none, with one word on the command line.
 
 | `logger=` | Where the record goes | Account needed | Installed with | Look at it with |
 |---|---|---|---|---|
@@ -21,7 +21,7 @@ pixi run -e tracking python megobin/pipeline.py --config-name experiment/semibin
 pixi run python megobin/pipeline.py --config-name experiment/semibin2_longread dataset.path=data/mydata logger=none
 ```
 
-Which one? TensorBoard if you work alone on one machine and want nothing to set up. MLflow if you want a table of runs you can sort and filter, kept on your own disk or server. Weights & Biases if you want the runs online and shareable with a link. The run itself is the same with every tracker: `status.json`, the bins and the checkpoint are always written to the run folder.
+Use TensorBoard if you work alone on one machine and want nothing to set up. Use MLflow for a table of runs that you can sort and filter, kept on your own disk or server. Use Weights & Biases to have the runs online, where you can share them with a link. The run itself is the same with every tracker: `status.json`, the bins and the checkpoint are always written to the run folder.
 
 ## Installing MLflow and Weights & Biases
 
@@ -82,7 +82,7 @@ pixi run -e tracking python megobin/pipeline.py ... logger=wandb logger.mode=off
 pixi run -e tracking wandb sync outputs/<date>/<time>/wandb/offline-run-*
 ```
 
-One thing looks different from TensorBoard. W&B has a single step counter per run, and MegoBin's trainers count in two ways: batches for `train/loss`, epochs for `train/epoch_loss`. So the step is stored as a value called `trainer_step`, and the charts use it as their x-axis. The loss per batch is then drawn against the batch count and the mean loss per epoch against the epoch number.
+W&B has a single step counter per run, and MegoBin's trainers count in two ways: batches for `train/loss`, epochs for `train/epoch_loss`. So MegoBin stores the step as a value called `trainer_step`, and the charts use it as their x-axis. The loss per batch is then drawn against the batch count and the mean loss per epoch against the epoch number.
 
 ## What each tracker receives
 

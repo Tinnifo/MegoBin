@@ -1,18 +1,18 @@
 # TensorBoard
 
-Default tracker (see [TensorBoard docs](https://www.tensorflow.org/tensorboard/get_started) and the [PyTorch SummaryWriter API](https://pytorch.org/docs/stable/tensorboard.html)). MLflow and Weights & Biases are available too: see [choosing a tracker](choosing-a-tracker.md).
+TensorBoard is the default tracker (see the [TensorBoard docs](https://www.tensorflow.org/tensorboard/get_started) and the [PyTorch SummaryWriter API](https://pytorch.org/docs/stable/tensorboard.html)). MLflow and Weights & Biases are available too: see [choosing a tracker](choosing-a-tracker.md).
 
 ## What's logged
 
 | Artifact                 | Where in TB              | Frequency                    |
 |--------------------------|--------------------------|------------------------------|
 | Resolved Hydra config    | Text (`config`)          | Start                        |
-| Per-step `train/loss`    | Scalars                  | Every `trainer.log_every`    |
-| Per-epoch `train/epoch_loss`, `train/lr` | Scalars  | Each epoch / step            |
+| Per-step `train/loss`, `train/lr` | Scalars         | Every `trainer.log_every` steps |
+| Per-epoch `train/epoch_loss` | Scalars              | Each epoch                   |
 | Phase-scoped `phase{n}/...` | Scalars               | Two-phase only               |
 | Checkpoints              | `checkpoints/` subdir    | After save                   |
 
-`log_dataframe` uses `df.to_markdown()` — needs `tabulate` (in `pyproject.toml`).
+`log_dataframe` uses `df.to_markdown()`, which needs `tabulate` (in `pyproject.toml`).
 
 ## Logdir
 
@@ -24,7 +24,7 @@ name: null         # defaults to logdir basename
 flush_secs: 30
 ```
 
-Point at `outputs/` to overlay all runs:
+Point TensorBoard at `outputs/` to overlay all runs:
 
 ```bash
 tensorboard --logdir outputs/
@@ -40,37 +40,38 @@ Convention for sweeps: `{hypothesis-id}-{seed}-{config-name}`.
 
 ## Comparing runs
 
-Run filter accepts regex: `H1-`, `seed1`, `uncertain_gen`. Smoothing 0.6 is a good default. Click the colour swatch to recolour a run.
+The run filter accepts a regex: `H1-`, `seed1`, `uncertain_gen`. Smoothing 0.6 is a good default. Click the colour swatch to recolour a run.
 
-## Cross-cluster
+## Runs on a cluster
 
-**Shared NFS:**
+If the runs are in a shared folder on the cluster, show them from there. The first command logs you in and forwards port 6006 of your computer to the cluster. The second one runs there. Then open `http://localhost:6006` in your browser.
 
 ```bash
-ssh -L 6006:localhost:6006 tinni@biocloud
-tensorboard --logdir /projects/microbial-dark-matter/metagenomic-binning/tb/ --port 6006 --bind_all
+ssh -L 6006:localhost:6006 <user>@<cluster>
+tensorboard --logdir <shared folder>/tb/ --port 6006 --bind_all
 ```
 
-**Pull to local:**
+Or copy the runs to your computer first:
 
 ```bash
-rsync -avz tinni@biocloud:/home/tinni/Metagenomic-Binning/outputs/ ~/local-outputs/
+rsync -avz <user>@<cluster>:<path to MegoBin>/outputs/ ~/local-outputs/
 tensorboard --logdir ~/local-outputs/
 ```
 
 ## Ablation runs
 
-Group under a named directory ([Hydra multi-run](https://hydra.cc/docs/tutorials/basic/running_your_app/multi-run/)):
+Group the runs under a named directory ([Hydra multi-run](https://hydra.cc/docs/tutorials/basic/running_your_app/multi-run/)). A sweep takes its folders from `hydra.sweep.dir` and `hydra.sweep.subdir`; `hydra.run.dir` is for single runs.
 
 ```bash
 python megobin/pipeline.py -m \
   --config-name experiment/uncertain_gen_dbscan \
   seed=1,2,3 \
-  hydra.run.dir=outputs/ablation_k_neighbours/k\${binner.k_neighbours}_seed\${seed} \
+  hydra.sweep.dir=outputs/ablation_k_neighbours \
+  'hydra.sweep.subdir=k${binner.k_neighbours}_seed${seed}' \
   binner.k_neighbours=50,100,200
 ```
 
-Then `tensorboard --logdir outputs/ablation_k_neighbours/`.
+This gives nine folders such as `outputs/ablation_k_neighbours/k50_seed1`. Then run `tensorboard --logdir outputs/ablation_k_neighbours/`.
 
 ## A different Logger
 

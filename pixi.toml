@@ -64,6 +64,22 @@ pytorch-gpu = "*"
 mlflow = ">=2.9"
 wandb = ">=0.16"
 
+# --- Notebooks: pixi run notebook-binner, pixi run notebook-loss ----------------
+# The marimo notebooks in notebooks/ walk through a new experiment from start to
+# finish. marimo and matplotlib live here, on top of the default environment and
+# with the same package versions. Each task opens one notebook in the browser.
+[feature.notebooks.dependencies]
+marimo = ">=0.23"
+matplotlib-base = ">=3.8"
+
+[feature.notebooks.tasks]
+notebook-binner = "marimo edit notebooks/swap_the_binner.py"
+notebook-loss = "marimo edit notebooks/swap_the_loss.py"
+# Runs the notebooks whose stored outputs are out of date and writes the outputs
+# to notebooks/__marimo__/session/. molab shows them before a reader runs
+# anything. Run this after a change to a notebook.
+notebook-previews = "marimo export session notebooks/"
+
 # --- CheckM2, the judge, in an environment of its own ---------------------------
 # CheckM2 pins versions that do not fit next to the training stack, so it is kept
 # apart. Download its database once: pixi run -e checkm2 checkm2 database --download
@@ -73,4 +89,5 @@ checkm2 = ">=1.1"
 [environments]
 gpu = ["gpu"]
 tracking = { features = ["tracking"], solve-group = "default" }
+notebooks = { features = ["notebooks"], solve-group = "default" }
 checkm2 = { features = ["checkm2"], no-default-feature = true }

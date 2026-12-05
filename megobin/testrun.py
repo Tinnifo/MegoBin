@@ -36,7 +36,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-CONFIG_DIR = Path(__file__).resolve().parent.parent / "configs"
+from megobin import CONFIG_DIR
+from megobin.ports import Bins
 
 N_GENOMES = 3
 CONTIGS_PER_GENOME = 12
@@ -80,6 +81,42 @@ def make_dataset(root: Path, seed: int = 0) -> tuple[dict[str, int], dict[str, l
     pd.DataFrame(np.array(whole), index=list(genome_of)).to_csv(root / "data.csv")
     pd.DataFrame(np.array(split), index=split_names).to_csv(root / "data_split.csv")
     return genome_of, markers
+
+
+def bins_by_genome(bins: Bins, genome_of: dict[str, int]) -> pd.DataFrame:
+    """One row per bin: how many contigs it holds and which genomes they come from.
+
+    ``genome_of`` is the known answer that :func:`make_dataset` returns. A
+    correct result has one row per genome, each with ``CONTIGS_PER_GENOME``
+    contigs of a single genome. Contigs without a bin (label -1) are not listed.
+    """
+    names = [str(n) for n in bins.names]
+    rows = []
+    for label in sorted({int(x) for x in bins.labels if x >= 0}):
+        members = [n for n, x in zip(names, bins.labels) if x == label]
+        genomes = sorted({genome_of[n] + 1 for n in members})
+        rows.append(
+            {
+                "bin": label,
+                "contigs": len(members),
+                "genomes": ", ".join(f"genome{g}" for g in genomes),
+                "n_genomes": len(genomes),
+            }
+        )
+    return pd.DataFrame(rows, columns=["bin", "contigs", "genomes", "n_genomes"])
+
+
+def recovers_genomes(table: pd.DataFrame) -> bool:
+    """True if a :func:`bins_by_genome` table is exactly the known answer.
+
+    That is one bin per genome, each with all ``CONTIGS_PER_GENOME`` contigs of
+    that genome and no contig of another.
+    """
+    return (
+        len(table) == N_GENOMES
+        and bool((table["contigs"] == CONTIGS_PER_GENOME).all())
+        and bool((table["n_genomes"] == 1).all())
+    )
 
 
 def check_programs(fasta: Path, workdir: Path, required: bool) -> list[tuple[str, bool]]:
@@ -136,27 +173,21 @@ def run(workdir: Path, seed: int = 42, require_programs: bool = False) -> bool:
     result = run_pipeline(cfg, run_dir=workdir / "run")
 
     bins = result.data["bins"]
-    names = [str(n) for n in bins.names]
-    members: dict[int, list[str]] = {}
-    for name, label in zip(names, bins.labels):
-        if label >= 0:
-            members.setdefault(int(label), []).append(name)
+    table = bins_by_genome(bins, genome_of)
 
     print()
     print(f"{'bin':<6}{'contigs':>8}   genomes in the bin")
-    pure = True
-    for label in sorted(members):
-        genomes = sorted({genome_of[n] + 1 for n in members[label]})
-        pure = pure and len(genomes) == 1
-        print(f"{label:<6}{len(members[label]):>8}   {', '.join(f'genome{g}' for g in genomes)}")
-    n_binned = sum(len(v) for v in members.values())
+    for row in table.itertuples(index=False):
+        print(f"{row.bin:<6}{row.contigs:>8}   {row.genomes}")
+    pure = bool((table["n_genomes"] == 1).all())
+    n_binned = int(table["contigs"].sum())
 
     checks = [
         ("the run finished with status OK", result.status["status"] == "OK"),
-        (f"{N_GENOMES} bins were written (got {len(members)})", len(members) == N_GENOMES),
-        ("every bin holds contigs of one genome only", pure and bool(members)),
+        (f"{N_GENOMES} bins were written (got {len(table)})", len(table) == N_GENOMES),
+        ("every bin holds contigs of one genome only", pure and len(table) > 0),
         (
-            f"all {len(names)} contigs were binned (got {n_binned})",
+            f"all {len(bins.names)} contigs were binned (got {n_binned})",
             n_binned == len(genome_of),
         ),
     ]

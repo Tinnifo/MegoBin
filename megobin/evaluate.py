@@ -18,6 +18,7 @@ from hydra.core.hydra_config import HydraConfig
 from hydra.utils import instantiate
 from omegaconf import DictConfig
 
+from megobin import CONFIG_DIR
 from megobin.evaluators.base import Evaluator
 from megobin.utils.external import ExternalToolError
 
@@ -31,7 +32,7 @@ def evaluate(bins_dir: Path, evaluator: Evaluator) -> pd.DataFrame:
     return evaluator.score(bins_dir)
 
 
-@hydra.main(version_base=None, config_path="../configs", config_name="evaluate")
+@hydra.main(version_base=None, config_path=str(CONFIG_DIR), config_name="evaluate")
 def main(cfg: DictConfig) -> None:
     evaluator: Evaluator = instantiate(cfg.evaluator)
     out_dir = Path(HydraConfig.get().runtime.output_dir)

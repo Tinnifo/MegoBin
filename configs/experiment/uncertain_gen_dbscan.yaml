@@ -21,6 +21,9 @@ defaults:
   - _self_
 
 seed: 42
+# Path to an encoder.pt of an earlier run: skip training and load these
+# weights ("train once, bin many", see docs/05-experiment-tracking/checkpoints.md).
+resume_from: null
 use_abundance: true
 
 pipeline:

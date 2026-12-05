@@ -100,6 +100,12 @@ class DBSCANEnsembleBinner:
             programs.append("prodigal")
         return programs
 
+    def _workers(self) -> int:
+        """Processes for the marker step. 0 means all CPUs, as in SemiBin."""
+        if self.num_process and self.num_process > 0:
+            return int(self.num_process)
+        return os.cpu_count() or 1
+
     def _resolve_markers(self, n_rows: int) -> list[list[str]]:
         """Return a list of marker-id lists, one per embedding row.
 
@@ -169,7 +175,7 @@ class DBSCANEnsembleBinner:
             estimate_seeds(
                 self.contig_fasta,
                 binned_length,
-                self.num_process,
+                self._workers(),
                 output=target,
                 orf_finder=self.orf_finder,
                 prodigal_output_faa=self.prodigal_output_faa,

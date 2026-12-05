@@ -9,7 +9,7 @@ Two kinds of things have to be installed:
 | Python packages (PyTorch, Hydra, scikit-learn, ...) | `pyproject.toml` | pixi |
 | Programs that are not Python packages (HMMER, bedtools, samtools, prodigal, CheckM2) | `pixi.toml` | pixi, from conda-forge and bioconda |
 
-Python 3.11 or newer. Supported and checked on every change: Mac with Apple Silicon and 64-bit Linux (see [What is checked](#what-is-checked)).
+MegoBin needs Python 3.11 or newer. It is supported, and checked on every change, on a Mac with Apple Silicon and on 64-bit Linux (see [What is checked](#what-is-checked)).
 
 ## Clone
 
@@ -20,7 +20,13 @@ cd MegoBin
 
 ## Install with pixi
 
-[pixi](https://pixi.sh/latest/#installation) is a single program; install it once with the command on its website. Then:
+[pixi](https://pixi.sh/latest/#installation) is a single program. Install it once, then open a new terminal so that the `pixi` command is found:
+
+```bash
+curl -fsSL https://pixi.sh/install.sh | sh      # or, with Homebrew: brew install pixi
+```
+
+Then, in the MegoBin folder:
 
 ```bash
 pixi install         # builds the environment in .pixi/ from pixi.lock
@@ -46,7 +52,7 @@ The `gpu` environment is the default one with the CUDA build of PyTorch. It need
 
 ### CheckM2 (scoring bins)
 
-CheckM2 pins package versions that do not fit next to the training stack, so it has an environment of its own. It is only needed for `megobin.evaluate`, never for a run.
+CheckM2 pins package versions that do not fit next to the training stack, so it has an environment of its own. Only `megobin.evaluate` needs it. A run does not.
 
 ```bash
 pixi run -e checkm2 checkm2 database --download     # once, about 3 GB
@@ -65,6 +71,17 @@ pixi run -e tracking python megobin/pipeline.py --config-name experiment/semibin
 
 See [choosing a tracker](../05-experiment-tracking/choosing-a-tracker.md).
 
+### Notebooks
+
+Two marimo notebooks make a new experiment from start to finish. They live in the `notebooks` environment, which is the default environment plus marimo and matplotlib:
+
+```bash
+pixi run notebook-binner     # swap a large part: the binner
+pixi run notebook-loss       # swap a small part: the loss inside the Encoder slot
+```
+
+See [the notebooks](../04-tutorials/notebooks.md).
+
 ## Without pixi
 
 pixi reads ordinary conda packages, so the same environment can be built by hand with conda. This route is not pinned by a lock file and is not checked automatically.
@@ -77,6 +94,8 @@ python -m megobin.testrun
 ```
 
 The Python packages alone also install with `pip install -e ".[dev]"` into any Python 3.11 environment. That is enough for the test run and the tests. A real run with the marker-aware DBSCAN binner also needs `hmmsearch` on your PATH, and `megobin.features.run_features` needs `bedtools`.
+
+MegoBin also installs without a clone, as an ordinary package: `pip install "megobin @ git+https://github.com/Tinnifo/MegoBin"`. The package carries the config files, so `python -m megobin.testrun` and `python -m megobin.pipeline` work from any folder. Use this to run MegoBin as it is. To change it, use the clone.
 
 ## The test run
 
@@ -125,7 +144,7 @@ A pass means the installation works. It says nothing about binning quality on re
 
 | Extra | Install | For |
 |---|---|---|
-| `dev` | `pip install -e ".[dev]"` (included by pixi) | pytest, mypy, ruff, black |
+| `dev` | `pip install -e ".[dev]"` (included by pixi) | pytest, pytest-cov, mypy, ruff, black |
 | `workflow` | `pip install -e ".[workflow]"` | Snakemake, for `hpc/Snakefile` |
 | `mlflow` | `pip install -e ".[mlflow]"` (pixi: the `tracking` environment) | `logger=mlflow` |
 | `wandb` | `pip install -e ".[wandb]"` (pixi: the `tracking` environment) | `logger=wandb` |
@@ -147,7 +166,7 @@ The marker HMM database (107 single-copy marker genes) is [megobin/utils/marker.
 
 If a program is missing, MegoBin says so by name, says what it is needed for and how to install it, and stops before any training (exit code 3). `python -m megobin.testrun` lists what is found.
 
-To skip the marker step entirely, pass `+binner.contig_to_marker={}` on the command line. DBSCAN then runs without marker-based bin selection, so this is for plumbing tests, not real runs.
+To skip the marker step, pass `+binner.contig_to_marker={}` on the command line. Without marker genes the binner cannot choose any bin: `dbscan_ensemble` then puts every contig in a bin of its own, and `dbscan_ensemble_semibin` writes no bins. So this only checks that a run goes through all its stages.
 
 ## Changing the dependencies
 
@@ -163,15 +182,16 @@ To skip the marker step entirely, pass `+binner.contig_to_marker={}` on the comm
 |---|---|---|
 | pixi default environment: test run (with HMMER and bedtools required), all tests with coverage | yes | yes, plus lint and the type check |
 | pixi `tracking` environment: the tracker tests (TensorBoard, MLflow, Weights & Biases offline) | yes | yes |
+| pixi `notebooks` environment: both notebooks run from start to finish and reach their result | yes | yes |
 | pixi `checkm2` environment installs and starts | yes | yes |
-| Python packages of `pyproject.toml` alone (installed with pip, no HMMER or bedtools): test run and tests | no | yes |
+| Python packages of `pyproject.toml` alone (installed with pip, no HMMER or bedtools): test run and tests, then the test run once more from the built package | no | yes |
 
-The last row guards two things. It guards the dependency list itself: pixi brings extra packages along with PyTorch, so only an install from `pyproject.toml` alone shows that nothing is missing from it. And it shows that MegoBin behaves well without the outside programs: the test run reports them as missing, and the tests that need them are skipped instead of failing.
+The last row guards three things. It guards the dependency list itself: pixi brings extra packages along with PyTorch, so only an install from `pyproject.toml` alone shows that nothing is missing from it. It shows that MegoBin behaves well without the outside programs: the test run reports them as missing, and the tests that need them are skipped instead of failing. And it shows that the built package carries its config files: the package is installed in place of the editable one, and the test run is started from another folder.
 
 What the tests are, and what coverage and lint mean, is in [how MegoBin is tested](../07-testing/how-megobin-is-tested.md).
 
-Not checked automatically: the `gpu` environment (the runners have no GPU), a real CheckM2 scoring (the database is not downloaded), uploading to wandb.ai or an MLflow server, the conda route, Intel Macs, Windows, and `environment.def`.
+Not checked automatically: the `gpu` environment (the runners have no GPU), a real CheckM2 scoring (the database is not downloaded), uploading to wandb.ai or an MLflow server, running the notebooks on molab, the conda route, Intel Macs, Windows, and `environment.def`.
 
 ## Apptainer / Singularity
 
-`environment.def` in the repository root predates this page. It has not been updated or tested with the current dependency list, so treat it as a starting point, not a working recipe.
+`environment.def` in the repository root predates this page. It has not been updated or tested with the current dependency list, so expect to fix it before it builds.

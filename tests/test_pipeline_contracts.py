@@ -320,6 +320,41 @@ class TestStandaloneEvaluator:
         assert "evaluator" not in res.status["order"]
 
 
+class TestResume:
+    """``resume_from=<encoder.pt>`` reuses a trained encoder ("train once, bin many")."""
+
+    @pytest.mark.parametrize("experiment", ["semibin2_longread", "uncertain_gen_dbscan"])
+    def test_resume_from_is_a_plain_override_in_every_experiment(self, experiment, dataset):
+        # As the docs write it: no `+` in front of the key.
+        cfg = compose_experiment(experiment, dataset, "resume_from=/some/encoder.pt")
+        assert cfg.resume_from == "/some/encoder.pt"
+        assert cfg.pipeline.stages.embedder.resume_from == "/some/encoder.pt"
+
+    def test_second_run_loads_the_encoder_and_gets_the_same_embedding(self, dataset, tmp_path):
+        checkpoint = tmp_path / "first" / "encoder.pt"
+        first = run_pipeline(
+            compose_experiment(
+                "semibin2_longread",
+                dataset,
+                "trainer.epochs=2",
+                f"trainer.checkpoint_path={checkpoint}",
+            ),
+            run_dir=tmp_path / "first",
+        )
+        assert checkpoint.is_file()
+
+        cfg = compose_experiment("semibin2_longread", dataset, f"resume_from={checkpoint}")
+        stages = build_stages(cfg)
+        assert not stages["embedder"].trains
+        second = run_pipeline(cfg, run_dir=tmp_path / "second")
+
+        assert second.status["status"] == "OK"
+        np.testing.assert_array_equal(
+            first.data["z"].z.array("mu"), second.data["z"].z.array("mu")
+        )
+        np.testing.assert_array_equal(first.data["bins"].labels, second.data["bins"].labels)
+
+
 class TestExperiments:
     def test_semibin2_longread_runs_end_to_end(self, dataset, tmp_path):
         cfg = compose_experiment("semibin2_longread", dataset, "trainer.epochs=2")

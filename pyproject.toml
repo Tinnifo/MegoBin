@@ -42,6 +42,12 @@ dev = [
 where = ["."]
 include = ["megobin*"]
 
+[tool.setuptools.package-data]
+# Files that are not Python but that MegoBin reads at run time. `megobin/configs`
+# is a link to `configs/` at the top of the repository, so a built package
+# carries the YAML config groups inside itself (see megobin/__init__.py).
+megobin = ["configs/**/*.yaml", "utils/marker.hmm"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
@@ -84,7 +90,7 @@ omit = [
 ]
 
 [tool.coverage.report]
-# The share of lines of megobin/ that the tests run. `pixi run coverage` fails
+# The share of lines of megobin/ that the tests run. `pixi run test-cov` fails
 # below this floor, so coverage cannot drop without someone deciding it may.
 fail_under = 65
 skip_covered = true

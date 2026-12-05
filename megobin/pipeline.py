@@ -28,6 +28,7 @@ import torch
 from hydra.core.hydra_config import HydraConfig
 from omegaconf import DictConfig, OmegaConf
 
+from megobin import CONFIG_DIR
 from megobin.contracts import ContractError, Problem, Stage, check, resolve
 from megobin.manifest import Manifest
 from megobin.ports import Bins, ContigSet, Embedding, write_bins
@@ -242,7 +243,7 @@ def run_pipeline(cfg: DictConfig, run_dir: Path | None = None) -> RunResult:
 
 @hydra.main(
     version_base=None,
-    config_path="../configs",
+    config_path=str(CONFIG_DIR),
     config_name="experiment/uncertain_gen_dbscan",
 )
 def main(cfg: DictConfig) -> None:

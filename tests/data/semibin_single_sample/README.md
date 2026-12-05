@@ -9,8 +9,9 @@ MIT license, Copyright (c) 2020-2026 SemiBin Authors; the license text is in
 What is in it:
 
 - 40 contigs of exactly 20,000 bp, in four groups of ten (`g1k_0` ... `g4k_9`).
-  The sample is constructed, not a sequenced community: it exists so that the
-  programs have real file formats to read, not to measure binning quality.
+  The sample is constructed (no community was sequenced for it). It gives the
+  programs real file formats to read, and it cannot be used to measure binning
+  quality.
 - one sorted BAM file. Reads map to 28 of the 40 contigs; the other 12 have
   no reads, which the feature step has to cope with.
 
