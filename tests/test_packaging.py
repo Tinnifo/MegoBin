@@ -40,3 +40,11 @@ def test_package_data_covers_the_marker_gene_file():
     ]["megobin"]
     assert "utils/marker.hmm" in package_data
     assert (Path(megobin.__file__).parent / "utils" / "marker.hmm").is_file()
+
+
+def test_the_link_itself_is_not_package_data():
+    """git lists the link ``megobin/configs`` as a file, and setuptools-scm hands
+    every tracked path to setuptools as package data. A link to a folder cannot
+    be copied as a regular file, so the build stops unless the link is excluded."""
+    setuptools = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]["setuptools"]
+    assert "configs" in setuptools["exclude-package-data"]["megobin"]

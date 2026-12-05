@@ -48,6 +48,13 @@ include = ["megobin*"]
 # carries the YAML config groups inside itself (see megobin/__init__.py).
 megobin = ["configs/**/*.yaml", "utils/marker.hmm"]
 
+[tool.setuptools.exclude-package-data]
+# The link `megobin/configs` itself is not a data file. git lists it as one, and
+# setuptools-scm hands every tracked path to setuptools, which then tries to
+# copy the link as a regular file and stops the build. The YAML files below the
+# link are still included by the pattern above.
+megobin = ["configs"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
