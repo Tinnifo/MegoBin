@@ -15,6 +15,16 @@ class SemiBin2PairSampler(Dataset):
     for cannot-links and ``data_split.csv`` for must-links.
     """
 
+    #: Contract. ``provides`` are the batch labels a loss may require; ``needs``
+    #: are labels on the ``features`` port; ``bindings`` map constructor kwargs
+    #: to named values (replaces ``__init__`` introspection in pipeline.py).
+    provides = frozenset({"views=2", "label"})
+    needs = {"features": frozenset({"split"})}
+    bindings = {
+        "features_split": "features_split",
+        "features_whole": "features_whole",
+    }
+
     def __init__(
         self,
         features_split: np.ndarray,
