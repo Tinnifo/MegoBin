@@ -13,7 +13,7 @@ def main(argv=None) -> None:
         "--contigs", required=True, help="Assembly FASTA (bare contig names)."
     )
     p.add_argument(
-        "--bams", nargs="+", default=None, help="Sorted/indexed BAM file(s)."
+        "--bams", nargs="+", default=None, help="Sorted BAM file(s), one per sample."
     )
     p.add_argument(
         "--abundances",

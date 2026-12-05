@@ -1,27 +1,26 @@
 # This script has been adapted from the file available at the following address:
 # https://github.com/BigDataBiology/SemiBin/blob/main/SemiBin/main.py
 
-import sys
-import os
-from os import path
-from itertools import groupby
 import contextlib
 import multiprocessing as mp
+import os
+import sys
+from itertools import groupby
+from os import path
 
-from megobin.features.generate_kmers import generate_kmer_features_from_fasta
 from megobin.features.generate_abundance import (
     combine_cov,
     generate_cov,
     generate_cov_from_abundances,
 )
+from megobin.features.generate_kmers import generate_kmer_features_from_fasta
+from megobin.utils.atomicwrite import atomic_write
+from megobin.utils.fasta import fasta_iter
 from megobin.utils.SemiBin_utils import (
     get_must_link_threshold,
     load_fasta,
     split_data,
 )
-from megobin.utils.atomicwrite import atomic_write
-from megobin.utils.fasta import fasta_iter
-
 
 # SemiBin switches to combined (multi-sample) mode once at least this many
 # samples are present: coverage is embedded directly and must-link split
@@ -159,7 +158,6 @@ def generate_sequence_features_single(
             left_index=True,
             right_index=True,
             sort=False,
-            copy=True,
         )
     else:
         data_split = kmer_split
@@ -173,7 +171,6 @@ def generate_sequence_features_single(
         left_index=True,
         right_index=True,
         sort=False,
-        copy=True,
     )
 
     with atomic_write(os.path.join(output, "data.csv"), overwrite=True) as ofile:
@@ -192,7 +189,7 @@ def generate_sequence_features_multi(logger, args):
 
     if not args.bams and not args.abundances:
         logger.error(
-            f"Error: You need to specify input BAM files or abundance files.\n"
+            "Error: You need to specify input BAM files or abundance files.\n"
         )
         sys.exit(1)
 
@@ -346,7 +343,6 @@ def generate_sequence_features_multi(logger, args):
                 left_index=True,
                 right_index=True,
                 sort=False,
-                copy=True,
             )
             if is_combined:
                 sample_cov_split = pd.read_csv(
@@ -360,7 +356,6 @@ def generate_sequence_features_multi(logger, args):
                     left_index=True,
                     right_index=True,
                     sort=False,
-                    copy=True,
                 )
             else:
                 data_split = kmer_split
@@ -427,7 +422,6 @@ def generate_sequence_features_multi(logger, args):
                 left_index=True,
                 right_index=True,
                 sort=False,
-                copy=True,
             )
             data_split = pd.merge(
                 kmer_split,
@@ -437,7 +431,6 @@ def generate_sequence_features_multi(logger, args):
                 left_index=True,
                 right_index=True,
                 sort=False,
-                copy=True,
             )
 
             with atomic_write(

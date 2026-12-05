@@ -1,0 +1,93 @@
+# Environments for MegoBin, for Mac (Apple Silicon) and Linux.
+#
+#   pixi install            build the default environment (CPU)
+#   pixi run testrun        check that the installation works (about a minute)
+#   pixi run test           run the test suite
+#
+# pixi installs the programs that are not Python packages (HMMER, bedtools, ...)
+# from conda-forge and bioconda, and the Python packages listed in pyproject.toml.
+# See docs/02-getting-started/installation.md.
+
+[workspace]
+name = "megobin"
+channels = ["conda-forge", "bioconda"]
+platforms = [
+    "osx-arm64",
+    "linux-64",
+    # Same machines as linux-64, plus an NVIDIA driver: used by the `gpu` environment.
+    { name = "linux-64-cuda", subdir = "linux-64", cuda = "12" },
+]
+
+[dependencies]
+python = "3.11.*"
+pytorch = ">=2.3"        # CPU build; the GPU build is the `gpu` environment below
+hmmer = ">=3.3"          # hmmsearch: marker genes for the DBSCAN binner
+prodigal = "*"           # only for binner.orf_finder=prodigal
+bedtools = "*"           # megobin.features.run_features (depth from BAM files)
+samtools = "*"
+
+[pypi-dependencies]
+# MegoBin itself, editable: edits in this folder take effect without reinstalling.
+megobin = { path = ".", editable = true, extras = ["dev"] }
+
+[activation.env]
+# Tests that start an outside program are skipped where it is absent. In this
+# environment it must be there, so they fail instead (see tests/conftest.py).
+MEGOBIN_EXTERNAL_TOOLS = "required"
+
+[tasks]
+# --require-programs: this environment contains HMMER and bedtools, so a
+# missing one is a failure here (after a plain pip install it is only reported).
+testrun = "python -m megobin.testrun --require-programs"
+test = "pytest"
+# The same tests, plus a table of which lines of megobin/ they ran. Fails if
+# the total drops below the floor set in pyproject.toml ([tool.coverage.report]).
+test-cov = "pytest --cov --cov-report=term"
+lint = "ruff check megobin tests"
+typecheck = "mypy megobin"
+# Score bins with the CheckM2 of the `checkm2` environment:
+#   pixi run evaluate bins_dir=outputs/<date>/<time>/bins
+evaluate = "python -m megobin.evaluate 'evaluator.command=[pixi,run,-e,checkm2,checkm2]'"
+
+# --- GPU (Linux with an NVIDIA card): pixi run -e gpu <command> -----------------
+[feature.gpu]
+platforms = ["linux-64-cuda"]
+
+[feature.gpu.dependencies]
+pytorch-gpu = "*"
+
+# --- Other experiment trackers: pixi run -e tracking <command> ------------------
+# TensorBoard is in the default environment. MLflow and Weights & Biases are
+# optional (logger=mlflow, logger=wandb) and live here, on top of the default
+# environment and with the same package versions.
+[feature.tracking.dependencies]
+mlflow = ">=2.9"
+wandb = ">=0.16"
+
+# --- Notebooks: pixi run notebook-binner, pixi run notebook-loss ----------------
+# The marimo notebooks in notebooks/ walk through a new experiment from start to
+# finish. marimo and matplotlib live here, on top of the default environment and
+# with the same package versions. Each task opens one notebook in the browser.
+[feature.notebooks.dependencies]
+marimo = ">=0.23"
+matplotlib-base = ">=3.8"
+
+[feature.notebooks.tasks]
+notebook-binner = "marimo edit notebooks/swap_the_binner.py"
+notebook-loss = "marimo edit notebooks/swap_the_loss.py"
+# Runs the notebooks whose stored outputs are out of date and writes the outputs
+# to notebooks/__marimo__/session/. molab shows them before a reader runs
+# anything. Run this after a change to a notebook.
+notebook-previews = "marimo export session notebooks/"
+
+# --- CheckM2, the judge, in an environment of its own ---------------------------
+# CheckM2 pins versions that do not fit next to the training stack, so it is kept
+# apart. Download its database once: pixi run -e checkm2 checkm2 database --download
+[feature.checkm2.dependencies]
+checkm2 = ">=1.1"
+
+[environments]
+gpu = ["gpu"]
+tracking = { features = ["tracking"], solve-group = "default" }
+notebooks = { features = ["notebooks"], solve-group = "default" }
+checkm2 = { features = ["checkm2"], no-default-feature = true }

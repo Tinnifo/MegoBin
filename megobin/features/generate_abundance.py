@@ -4,7 +4,9 @@
 
 import os
 import subprocess
+
 from megobin.utils.atomicwrite import atomic_write
+from megobin.utils.external import ExternalToolError, require
 
 
 def calculate_coverage(
@@ -17,9 +19,10 @@ def calculate_coverage(
     sep=None,
     sample_contig_threshold=None,
 ):
-    import pandas as pd
-    import numpy as np
     from itertools import groupby
+
+    import numpy as np
+    import pandas as pd
 
     contigs = []
     mean_coverage = []
@@ -76,13 +79,13 @@ def calculate_coverage(
     if is_combined:
         contig_cov = pd.DataFrame(
             {
-                "{0}_cov".format(bam_file): mean_coverage,
+                f"{bam_file}_cov": mean_coverage,
             },
             index=contigs,
         )
         split_contig_cov = pd.DataFrame(
             {
-                "{0}_cov".format(bam_file): split_coverage,
+                f"{bam_file}_cov": split_coverage,
             },
             index=split_contigs,
         )
@@ -90,8 +93,8 @@ def calculate_coverage(
     else:
         return pd.DataFrame(
             {
-                "{0}_mean".format(bam_file): mean_coverage,
-                "{0}_var".format(bam_file): var,
+                f"{bam_file}_mean": mean_coverage,
+                f"{bam_file}_var": var,
             },
             index=contigs,
         ), None
@@ -123,7 +126,7 @@ def generate_cov(
     bam_name = os.path.split(bam_file)[-1] + f"_{bam_index}"
 
     bed_p = subprocess.Popen(
-        ["bedtools", "genomecov", "-bga", "-ibam", bam_file],
+        [require("bedtools"), "genomecov", "-bga", "-ibam", bam_file],
         universal_newlines=True,
         stdout=subprocess.PIPE,
     )
@@ -138,19 +141,25 @@ def generate_cov(
         sample_contig_threshold=(contig_threshold if sep is not None else None),
     )
 
-    if bed_p.wait() != 0:
-        raise OSError(f"Failure in running bedtools ({bam_file})")
+    rc = bed_p.wait()
+    if rc != 0:
+        raise ExternalToolError(
+            f"bedtools exited with code {rc} while reading {bam_file}. "
+            "Is it a sorted BAM file?"
+        )
     elif len(contig_cov) == 0:
         logger.critical(
             f"Running `bedtools genomecov` did not return an error, but the result is an empty file (processing {bam_file}). "
             "Please check your input files: SemiBin expects that they are sorted BAM files."
         )
-        raise OSError(f"Running bedtools returned an empty file ({bam_file})")
+        raise ExternalToolError(
+            f"bedtools returned nothing for {bam_file}. Is it a sorted BAM file?"
+        )
 
     contig_cov += 1e-5
     if not is_combined:
         with atomic_write(
-            os.path.join(out, "{}_data_cov.csv".format(bam_name)), overwrite=True
+            os.path.join(out, f"{bam_name}_data_cov.csv"), overwrite=True
         ) as ofile:
             contig_cov.to_csv(ofile)
     else:
@@ -227,8 +236,9 @@ def generate_cov_from_abundances(
     sep=None,
     sample_contig_threshold=None,
 ):
-    import pandas as pd
     import numpy as np
+    import pandas as pd
+
     from .fasta import fasta_iter
 
     abun_split_list = []

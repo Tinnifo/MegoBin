@@ -1,12 +1,14 @@
 # This module has been adapted from:
 # https://github.com/BigDataBiology/SemiBin/blob/main/SemiBin/orffinding.py
 
-import os
-import subprocess
 import contextlib
-import sys
-import shutil
 import logging
+import os
+import shutil
+import subprocess
+import sys
+
+from .external import ExternalToolError, require
 
 
 def run_prodigal(fasta_path, num_process, output):
@@ -14,6 +16,7 @@ def run_prodigal(fasta_path, num_process, output):
 
     logger = logging.getLogger("SemiBin2")
     logger.info("Running prodigal")
+    prodigal = require("prodigal")
 
     contigs = {}
     for h, seq in fasta_iter(fasta_path):
@@ -30,7 +33,7 @@ def run_prodigal(fasta_path, num_process, output):
             if cur > split_len and next_ix < num_process:
                 if out is not None:
                     out.close()
-                out = open(os.path.join(output, "contig_{}.fa".format(next_ix)), "wt")
+                out = open(os.path.join(output, f"contig_{next_ix}.fa"), "wt")
                 out = stack.enter_context(out)
 
                 cur = 0
@@ -47,7 +50,7 @@ def run_prodigal(fasta_path, num_process, output):
             ) as prodigal_out_log:
                 p = subprocess.Popen(
                     [
-                        "prodigal",
+                        prodigal,
                         "-i",
                         os.path.join(output, f"contig_{index}.fa"),
                         "-p",
@@ -64,12 +67,10 @@ def run_prodigal(fasta_path, num_process, output):
         for p in process:
             rc = p.wait()
             if rc != 0:
-                sys.stderr.write(f"Error: prodigal exited with return code {rc}\n")
-                sys.exit(1)
+                raise ExternalToolError(f"prodigal exited with code {rc}")
 
     except OSError as e:
-        sys.stderr.write(f"Error: Running prodigal failed: {e}\n")
-        sys.exit(1)
+        raise ExternalToolError(f"prodigal could not be started: {e}") from e
 
     else:
         logger.debug("All prodigal processes finished successfully")
@@ -78,7 +79,7 @@ def run_prodigal(fasta_path, num_process, output):
     with open(contig_output, "w") as f:
         for index in range(next_ix):
             with open(
-                os.path.join(output, "contig_{}.faa".format(index)), "r"
+                os.path.join(output, f"contig_{index}.faa"), "r"
             ) as infile:
                 f.write(infile.read())
     return contig_output
@@ -133,5 +134,6 @@ def run_orffinder(fasta_path, num_process, tdir, orf_finder, prodigal_output_faa
     elif orf_finder == "fraggenescan":
         return run_fraggenescan(fasta_path, num_process, tdir)
     else:
-        sys.stderr.write(f"Error: Unknown ORF finder {orf_finder}\n")
-        sys.exit(1)
+        raise ValueError(
+            f"Unknown ORF finder {orf_finder!r}; choose fast-naive, prodigal or fraggenescan"
+        )

@@ -1,10 +1,10 @@
 import warnings
-from typing import Iterable
+from collections.abc import Iterable
 
 import numpy as np
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
+from torch import nn
 
 from megobin.contracts import ContractError, Problem
 from megobin.features.views import FeatureView, KmerGateView

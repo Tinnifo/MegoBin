@@ -11,9 +11,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from megobin.contracts import ContractError, Stage
-from megobin.pipeline import make_plan, run_pipeline, build_stages
+from megobin.contracts import ContractError
 from megobin.manifest import Manifest
+from megobin.pipeline import build_stages, make_plan, run_pipeline
 from megobin.ports import Bins
 from tests.conftest import compose_experiment
 
@@ -267,11 +267,92 @@ class TestStandaloneEvaluator:
             df = evaluate(bins, CheckM2Evaluator())
         assert list(df.columns) == ["completeness", "contamination"]
 
+    def test_checkm2_can_be_started_through_a_launcher(self, tmp_path):
+        from unittest.mock import patch
+
+        from megobin.evaluators.checkm2 import CheckM2Evaluator
+
+        bins = tmp_path / "bins"
+        bins.mkdir()
+        seen = []
+
+        def fake_run(cmd, **kwargs):
+            seen.append(cmd)
+            out = Path(cmd[cmd.index("-o") + 1])
+            (out / "quality_report.tsv").write_text(
+                "Name\tCompleteness\tContamination\nbin_0000\t90\t2\n"
+            )
+
+        launcher = ["pixi", "run", "-e", "checkm2", "checkm2"]
+        with patch("subprocess.run", side_effect=fake_run):
+            CheckM2Evaluator(command=launcher).score(bins)
+            CheckM2Evaluator().score(bins)
+        assert seen[0][:6] == [*launcher, "predict"]
+        assert seen[1][:2] == ["checkm2", "predict"]
+
+    def test_checkm2_is_told_the_extension_of_the_bin_files(self, tmp_path):
+        from unittest.mock import patch
+
+        from megobin.evaluators.checkm2 import CheckM2Evaluator
+
+        bins = tmp_path / "bins"
+        bins.mkdir()
+        (bins / "bin_0000.fasta").write_text(">c\nACGT\n")
+        seen = []
+
+        def fake_run(cmd, **kwargs):
+            seen.append(cmd)
+            out = Path(cmd[cmd.index("-o") + 1])
+            (out / "quality_report.tsv").write_text(
+                "Name\tCompleteness\tContamination\nbin_0000\t90\t2\n"
+            )
+
+        with patch("subprocess.run", side_effect=fake_run):
+            CheckM2Evaluator().score(bins)
+            CheckM2Evaluator(extra_args=["-x", ".fa"]).score(bins)
+        assert seen[0][seen[0].index("-x") + 1] == ".fasta"
+        assert seen[1].count("-x") == 1 and seen[1][seen[1].index("-x") + 1] == ".fa"
+
     def test_method_pipeline_no_longer_runs_an_evaluator(self, dataset, tmp_path):
         cfg = compose_experiment("semibin2_longread", dataset, "trainer.epochs=1")
         assert "evaluator" not in cfg
         res = run_pipeline(cfg, run_dir=tmp_path / "run")
         assert "evaluator" not in res.status["order"]
+
+
+class TestResume:
+    """``resume_from=<encoder.pt>`` reuses a trained encoder ("train once, bin many")."""
+
+    @pytest.mark.parametrize("experiment", ["semibin2_longread", "uncertain_gen_dbscan"])
+    def test_resume_from_is_a_plain_override_in_every_experiment(self, experiment, dataset):
+        # As the docs write it: no `+` in front of the key.
+        cfg = compose_experiment(experiment, dataset, "resume_from=/some/encoder.pt")
+        assert cfg.resume_from == "/some/encoder.pt"
+        assert cfg.pipeline.stages.embedder.resume_from == "/some/encoder.pt"
+
+    def test_second_run_loads_the_encoder_and_gets_the_same_embedding(self, dataset, tmp_path):
+        checkpoint = tmp_path / "first" / "encoder.pt"
+        first = run_pipeline(
+            compose_experiment(
+                "semibin2_longread",
+                dataset,
+                "trainer.epochs=2",
+                f"trainer.checkpoint_path={checkpoint}",
+            ),
+            run_dir=tmp_path / "first",
+        )
+        assert checkpoint.is_file()
+
+        cfg = compose_experiment("semibin2_longread", dataset, f"resume_from={checkpoint}")
+        stages = build_stages(cfg)
+        assert not stages["embedder"].trains
+        second = run_pipeline(cfg, run_dir=tmp_path / "second")
+
+        assert second.status["status"] == "OK"
+        np.testing.assert_array_equal(
+            first.data["z"].z.array("mu"), second.data["z"].z.array("mu")
+        )
+        np.testing.assert_array_equal(first.data["bins"].labels, second.data["bins"].labels)
 
 
 class TestExperiments:

@@ -2,13 +2,13 @@
 # https://github.com/BigDataBiology/SemiBin/blob/main/SemiBin/utils.py
 
 
-import os
-import subprocess
-import multiprocessing
-import sys
-import random
 import contextlib
+import multiprocessing
+import os
 import pathlib
+import random
+import subprocess
+import sys
 
 from .fasta import fasta_iter
 
@@ -54,12 +54,12 @@ def check_training_type(logger, args):
         sys.exit(1)
 
     if not args.self_supervised and not args.semi_supervised:
-        logger.debug(f"SemiBin will run in self supervised mode")
+        logger.debug("SemiBin will run in self supervised mode")
         args.training_type = "self"
 
     elif args.self_supervised and args.semi_supervised:
         logger.warning(
-            f"You chose both semi-supervised and self-supervised learning! SemiBin will use self-supervised learning"
+            "You chose both semi-supervised and self-supervised learning! SemiBin will use self-supervised learning"
         )
         args.training_type = "self"
 
@@ -90,8 +90,7 @@ def validate_normalize_args(logger, args):
             args.num_process = multiprocessing.cpu_count()
             logger.info(f"Setting number of CPUs to {args.num_process}")
 
-        if args.num_process > multiprocessing.cpu_count():
-            args.num_process = multiprocessing.cpu_count()
+        args.num_process = min(args.num_process, multiprocessing.cpu_count())
         os.environ["NUMEXPR_NUM_THREADS"] = str(args.num_process)
         os.environ["NUMEXPR_MAX_THREADS"] = str(args.num_process)
         os.environ["OMP_NUM_THREADS"] = str(args.num_process)
@@ -109,7 +108,7 @@ def validate_normalize_args(logger, args):
     if args.cmd in ["single_easy_bin", "multi_easy_bin", "train_semi", "bin"]:
         if args.orf_finder not in ["prodigal", "fraggenescan", "fast-naive"]:
             logger.error(
-                f"Error: SemiBin only supports 'prodigal'/'fraggenescan'/'fast-naive' as the ORF finder (--orf-finder option).\n"
+                "Error: SemiBin only supports 'prodigal'/'fraggenescan'/'fast-naive' as the ORF finder (--orf-finder option).\n"
             )
             exit_with_error = True
         if args.orf_finder == "fraggenescan":
@@ -134,7 +133,7 @@ def validate_normalize_args(logger, args):
         args.engine = args.engine.lower()
         if args.engine not in ["auto", "gpu", "cpu"]:
             logger.error(
-                f"Error: Argument '--engine' needs to be one of auto[default]/gpu/cpu.\n"
+                "Error: Argument '--engine' needs to be one of auto[default]/gpu/cpu.\n"
             )
             exit_with_error = True
 
@@ -152,7 +151,7 @@ def validate_normalize_args(logger, args):
     ]:
         if args.bams and args.abundances:
             logger.error(
-                f"Error: can not use BAM files and abundance files at the same time.\n"
+                "Error: can not use BAM files and abundance files at the same time.\n"
             )
             exit_with_error = True
 
@@ -173,22 +172,22 @@ def validate_normalize_args(logger, args):
     if args.cmd in ["train_semi", "train_self"]:
         if not args.train_from_many:
             if len(args.data) > 1:
-                logger.error(f"Error: Expected one data.csv file with single mode.\n")
+                logger.error("Error: Expected one data.csv file with single mode.\n")
                 exit_with_error = True
 
             if len(args.data_split) > 1:
                 logger.error(
-                    f"Error: Expected one data_split.csv file with single mode.\n"
+                    "Error: Expected one data_split.csv file with single mode.\n"
                 )
                 exit_with_error = True
             if args.cmd == "train_semi":
                 if len(args.contig_fasta) > 1:
-                    logger.error(f"Error: Expected one fasta file with single mode.\n")
+                    logger.error("Error: Expected one fasta file with single mode.\n")
                     exit_with_error = True
 
                 if len(args.cannot_link) > 1:
                     logger.error(
-                        f"Error: Expected one cannot.txt file with single mode.\n"
+                        "Error: Expected one cannot.txt file with single mode.\n"
                     )
                     exit_with_error = True
                 expect_file(args.cannot_link[0])
@@ -243,12 +242,12 @@ def validate_normalize_args(logger, args):
     if args.cmd == "bin":
         if args.environment is None and args.model_path is None:
             logger.error(
-                f"Error: Please choose input a model path or use our built-in model for [human_gut/dog_gut/ocean/soil/cat_gut/human_oral/mouse_gut/pig_gut/built_environment/wastewater/chicken_caecum/global].\n"
+                "Error: Please choose input a model path or use our built-in model for [human_gut/dog_gut/ocean/soil/cat_gut/human_oral/mouse_gut/pig_gut/built_environment/wastewater/chicken_caecum/global].\n"
             )
             exit_with_error = True
         if args.environment is not None and args.model_path is not None:
             logger.error(
-                f"Error: You cannot use both an explicit model path and an environment.\n"
+                "Error: You cannot use both an explicit model path and an environment.\n"
             )
             exit_with_error = True
         if args.model_path is not None:
@@ -286,7 +285,7 @@ def validate_normalize_args(logger, args):
 
         if args.training_type not in ["semi", "self"]:
             logger.error(
-                f"Error: You need to specify the training algorithm in semi/self.\n"
+                "Error: You need to specify the training algorithm in semi/self.\n"
             )
             exit_with_error = True
 
@@ -297,7 +296,7 @@ def validate_normalize_args(logger, args):
             contig_name.append(os.path.basename(contig).split(".")[0])
         if len(set(contig_name)) != len(contig_name):
             logger.error(
-                f"Error: Make sure that every contig file have different names.\n"
+                "Error: Make sure that every contig file have different names.\n"
             )
             exit_with_error = True
 
@@ -310,7 +309,7 @@ def validate_normalize_args(logger, args):
         args, "recluster", True
     ):
         logger.error(
-            f"Error: Cannot use --write-pre-reclustering-bins with --no-recluster.\n"
+            "Error: Cannot use --write-pre-reclustering-bins with --no-recluster.\n"
         )
         exit_with_error = True
 
@@ -362,6 +361,7 @@ def parse_mmseqs(mmseqs_result):
 
 def generate_cannot_link(mmseqs_path, namelist, num_threshold, output, sample):
     import itertools
+
     import numpy as np
     import pandas as pd
 
@@ -402,18 +402,16 @@ def generate_cannot_link(mmseqs_path, namelist, num_threshold, output, sample):
         cannot_link_species = random.sample(cannot_link_species, max_num_species)
 
     with open(os.path.join(output, f"{sample}.txt"), "w") as out_cannot_link:
-        for cannot in itertools.chain(
+        out_cannot_link.writelines(f"{cannot[0]},{cannot[1]}\n" for cannot in itertools.chain(
             cannot_link_species, cannot_link_genus, cannot_link_mix
-        ):
-            out_cannot_link.write(f"{cannot[0]},{cannot[1]}\n")
+        ))
 
 
 def maybe_uncompress(fafile, tdir):
     if fafile.endswith(".gz") or fafile.endswith(".bz2") or fafile.endswith(".xz"):
         oname = f"{tdir}/expanded.fa"
         with open(oname, "wt") as out:
-            for header, seq in fasta_iter(fafile):
-                out.write(f">{header}\n{seq}\n")
+            out.writelines(f">{header}\n{seq}\n" for header, seq in fasta_iter(fafile))
         return oname
     return fafile
 
@@ -433,6 +431,7 @@ def write_bins(
     Returns: DataFrame with information on the bins
     """
     from collections import defaultdict
+
     import pandas as pd
 
     res = defaultdict(list)
@@ -466,8 +465,8 @@ def write_bins(
 
 
 def set_random_seed(seed):
-    import torch
     import numpy as np
+    import torch
 
     torch.manual_seed(seed)
     torch.cuda.manual_seed(seed)

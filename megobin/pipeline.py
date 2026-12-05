@@ -28,11 +28,13 @@ import torch
 from hydra.core.hydra_config import HydraConfig
 from omegaconf import DictConfig, OmegaConf
 
+from megobin import CONFIG_DIR
 from megobin.contracts import ContractError, Problem, Stage, check, resolve
 from megobin.manifest import Manifest
 from megobin.ports import Bins, ContigSet, Embedding, write_bins
 from megobin.stages.features import signal_problems
 from megobin.status import config_sha256, intervention_problems, write_status
+from megobin.utils.external import ExternalToolError, require
 from megobin.utils.logger import Logger
 
 log = logging.getLogger(__name__)
@@ -184,6 +186,20 @@ def run_pipeline(cfg: DictConfig, run_dir: Path | None = None) -> RunResult:
     write_status(run_dir, status)
     log.info("Contract OK. Stage order: %s", " -> ".join(plan.order))
 
+    # Outside programs are looked up now, not when a stage first starts one:
+    # a missing hmmsearch should not cost a training run.
+    missing: list[str] = []
+    for name in plan.order:
+        for program in plan.stages[name].programs():
+            try:
+                require(program)
+            except ExternalToolError as e:
+                missing.append(f"{name}: {e}")
+    if missing:
+        status.update(status="ERROR", error="ExternalToolError: " + " ".join(missing))
+        write_status(run_dir, status)
+        raise ExternalToolError(" ".join(missing))
+
     experiment_logger: Logger | None = None
     logger_cfg = cfg.get("logger")
     if logger_cfg is not None:
@@ -201,7 +217,7 @@ def run_pipeline(cfg: DictConfig, run_dir: Path | None = None) -> RunResult:
         out = data.get(pcfg.target)
         summary: dict[str, Any] = {}
         if "features" in data:
-            summary["n_contigs"] = int(len(data["features"].names))
+            summary["n_contigs"] = len(data["features"].names)
         if isinstance(out, Bins):
             contigs: ContigSet | None = data.get("contigs")
             n_bins = write_bins(out, contigs, run_dir / "bins")
@@ -211,7 +227,7 @@ def run_pipeline(cfg: DictConfig, run_dir: Path | None = None) -> RunResult:
             log.info("Wrote %d bin FASTA files to %s", n_bins, run_dir / "bins")
         if isinstance(data.get("z_kept"), Embedding):
             dropped = data["z_kept"].dropped
-            summary["n_dropped_by_filter"] = 0 if dropped is None else int(len(dropped))
+            summary["n_dropped_by_filter"] = 0 if dropped is None else len(dropped)
         status.update(status="OK", summary=summary)
         write_status(run_dir, status)
     except Exception as e:
@@ -227,7 +243,7 @@ def run_pipeline(cfg: DictConfig, run_dir: Path | None = None) -> RunResult:
 
 @hydra.main(
     version_base=None,
-    config_path="../configs",
+    config_path=str(CONFIG_DIR),
     config_name="experiment/uncertain_gen_dbscan",
 )
 def main(cfg: DictConfig) -> None:
@@ -236,6 +252,9 @@ def main(cfg: DictConfig) -> None:
     except ContractError as e:
         log.error("Contract check failed before any compute:\n  - %s", "\n  - ".join(e.messages))
         raise SystemExit(2)
+    except ExternalToolError as e:
+        log.error("An outside program is missing or failed: %s", e)
+        raise SystemExit(3)
 
 
 if __name__ == "__main__":

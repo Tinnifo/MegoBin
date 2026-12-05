@@ -1,3 +1,6 @@
 _target_: megobin.evaluators.checkm2.CheckM2Evaluator
 threads: 1
 extra_args: []
+# How to start CheckM2. Default: the `checkm2` on PATH. A list runs it through a
+# launcher, e.g. [pixi, run, -e, checkm2, checkm2] (what `pixi run evaluate` sets).
+command: checkm2

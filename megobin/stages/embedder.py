@@ -15,7 +15,8 @@ on, labelled as such.
 from __future__ import annotations
 
 import logging
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 import hydra
 import numpy as np

@@ -7,7 +7,7 @@ import logging
 
 import numpy as np
 import torch
-import torch.nn as nn
+from torch import nn
 
 from megobin.features.views import CombinedNormView, FeatureView, FullMatrixView
 from megobin.losses.base import ContrastiveLoss

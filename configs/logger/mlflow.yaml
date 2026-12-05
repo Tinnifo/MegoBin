@@ -1,0 +1,10 @@
+# Optional: needs the package `mlflow` (pixi: the `tracking` environment;
+# pip: pip install -e ".[mlflow]"). See docs/05-experiment-tracking/choosing-a-tracker.md.
+_target_: megobin.utils.mlflow_logger.MLflowLogger
+# Where runs are stored. Default: a file mlflow.db in the folder you start
+# MegoBin from, unless the variable MLFLOW_TRACKING_URI is set. For a tracking
+# server put its address here, e.g. http://my-server:5000.
+tracking_uri: ${oc.env:MLFLOW_TRACKING_URI,sqlite:///mlflow.db}
+experiment: megobin   # runs are grouped by experiment in the MLflow UI
+run_name: null        # null: MLflow invents a name
+tags: null            # e.g. {hypothesis: H1}

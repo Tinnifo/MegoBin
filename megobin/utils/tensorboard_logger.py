@@ -1,13 +1,13 @@
-import hashlib
 import json
 import logging
 import shutil
-import subprocess
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 from torch.utils.tensorboard import SummaryWriter
+
+from megobin.utils.provenance import env_hash, flatten, git_sha
 
 log = logging.getLogger(__name__)
 
@@ -62,7 +62,7 @@ class TensorBoardLogger:
 
         self.writer.add_text("config", f"```yaml\n{yaml.safe_dump(config)}\n```")
 
-        flat = _flatten(config)
+        flat = flatten(config)
         scalar_hparams = {
             k: v for k, v in flat.items() if isinstance(v, (int, float, str, bool))
         }
@@ -70,9 +70,8 @@ class TensorBoardLogger:
             self.writer.add_hparams(scalar_hparams, metric_dict={})
 
         self._meta["config"] = config
-        self._meta["git_sha"] = _git_sha()
-        self._meta["env_hash"] = _file_hash(Path("environment.yml"))
-        self._meta["dvc_version"] = _dvc_version()
+        self._meta["git_sha"] = git_sha()
+        self._meta["env_hash"] = env_hash()
         self._write_meta()
 
     def log_text(self, key: str, text: str) -> None:
@@ -100,47 +99,3 @@ class TensorBoardLogger:
 
     def _write_meta(self) -> None:
         (self.logdir / "run_meta.json").write_text(json.dumps(self._meta, indent=2))
-
-
-def _git_sha() -> str:
-    try:
-        return (
-            subprocess.check_output(
-                ["git", "rev-parse", "HEAD"], stderr=subprocess.DEVNULL
-            )
-            .decode()
-            .strip()
-        )
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        return "unknown"
-
-
-def _file_hash(path: Path) -> str:
-    if not path.exists():
-        return "missing"
-    return hashlib.sha256(path.read_bytes()).hexdigest()[:12]
-
-
-def _dvc_version() -> str:
-    try:
-        return (
-            subprocess.check_output(["dvc", "version"], stderr=subprocess.DEVNULL)
-            .decode()
-            .strip()
-            .split("\n")[0]
-        )
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        return "unknown"
-
-
-def _flatten(d: dict[str, Any], prefix: str = "") -> dict[str, Any]:
-    out: dict[str, Any] = {}
-    for k, v in d.items():
-        key = f"{prefix}{k}" if not prefix else f"{prefix}.{k}"
-        if isinstance(v, dict):
-            out.update(_flatten(v, key))
-        elif isinstance(v, list):
-            out[key] = str(v)
-        else:
-            out[key] = v
-    return out

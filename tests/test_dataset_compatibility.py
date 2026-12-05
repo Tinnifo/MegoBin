@@ -17,6 +17,8 @@ from omegaconf import OmegaConf
 from megobin.pipeline import _check_signal_compatibility
 
 CONFIG_DIR = str((Path(__file__).parent.parent / "configs").resolve())
+# Every experiment config that ships, so a new one is checked without a change here.
+EXPERIMENTS = sorted(path.stem for path in (Path(CONFIG_DIR) / "experiment").glob("*.yaml"))
 
 
 class TestDatasetConfigs:
@@ -45,7 +47,10 @@ class TestFeatureConfigs:
 
 
 class TestExperimentCompatibility:
-    @pytest.mark.parametrize("name", ["uncertain_gen_dbscan"])
+    def test_both_shipped_experiments_are_found(self):
+        assert {"semibin2_longread", "uncertain_gen_dbscan"} <= set(EXPERIMENTS)
+
+    @pytest.mark.parametrize("name", EXPERIMENTS)
     def test_experiment_passes_check(self, name):
         with initialize_config_dir(version_base=None, config_dir=CONFIG_DIR):
             cfg = compose(config_name=f"experiment/{name}")

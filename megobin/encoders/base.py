@@ -1,8 +1,9 @@
-from typing import Any, Iterator, Mapping, Protocol, runtime_checkable
+from collections.abc import Iterator, Mapping
+from typing import Any, Protocol, runtime_checkable
 
 import numpy as np
 import torch
-import torch.nn as nn
+from torch import nn
 
 from megobin.features.views import FeatureView
 from megobin.losses.base import ContrastiveLoss

@@ -2,13 +2,14 @@
 # https://github.com/BigDataBiology/SemiBin/blob/main/SemiBin/utils.py
 
 
-import tempfile
-from .SemiBin_utils import maybe_uncompress
-from .fasta import fasta_iter
-import os
-import sys
 import json
+import os
 import subprocess
+import tempfile
+
+from .external import ExternalToolError, require
+from .fasta import fasta_iter
+from .SemiBin_utils import maybe_uncompress
 
 _MARKER_CACHE_SCHEMA_VERSION = 1
 
@@ -96,7 +97,7 @@ def get_marker(
 
             # SemiBin broke ties by picking the shortest query; replicate that here.
             candidates = vs.index[vs == median]
-            c = qlen.loc[candidates].idxmin()
+            c = qlen.loc[candidates].idxmin()  # noqa: F841  (used by the query below)
             r = list(sel.query("gene == @c")["contig"])
             r.sort()
             return r
@@ -139,8 +140,9 @@ def estimate_seeds(
     The result of :func:`get_marker` for the computed HMM output.
     """
     import logging
-    from .orffinding import run_orffinder
+
     from .atomicwrite import atomic_write
+    from .orffinding import run_orffinder
 
     logger = logging.getLogger("SemiBin2")
     with tempfile.TemporaryDirectory() as tdir:
@@ -185,6 +187,9 @@ def estimate_seeds(
         else:
             target_dir = tdir
 
+        # Looked up before the ORF finder runs, so a missing HMMER is reported
+        # at once and by name.
+        hmmsearch = require("hmmsearch")
         contig_output = run_orffinder(
             fasta_path,
             num_process,
@@ -194,26 +199,37 @@ def estimate_seeds(
         )
 
         hmm_output = os.path.join(target_dir, "markers.hmmout")
-        try:
-            with open(os.path.join(tdir, "markers.hmmout.out"), "w") as hmm_out_log:
-                subprocess.check_call(
-                    [
-                        "hmmsearch",
-                        "--domtblout",
-                        hmm_output,
-                        "--cut_tc",
-                        "--cpu",
-                        str(num_process),
-                        os.path.split(__file__)[0] + "/marker.hmm",
-                        contig_output,
-                    ],
-                    stdout=hmm_out_log,
+        cmd = [
+            hmmsearch,
+            "--domtblout",
+            hmm_output,
+            "--cut_tc",
+            "--cpu",
+            str(num_process),
+            os.path.split(__file__)[0] + "/marker.hmm",
+            contig_output,
+        ]
+        with open(os.path.join(tdir, "markers.hmmout.out"), "w") as hmm_out_log:
+            try:
+                proc = subprocess.run(
+                    cmd, stdout=hmm_out_log, stderr=subprocess.PIPE, text=True, check=False
                 )
-        except Exception as e:
+            except OSError as e:
+                raise ExternalToolError(f"hmmsearch could not be started: {e}") from e
+        if proc.returncode != 0:
+            # A half-written table must not be picked up as a cache later.
             if os.path.exists(hmm_output):
                 os.remove(hmm_output)
-            sys.stderr.write(f"Error: Running hmmsearch failed: {e}\n")
-            sys.exit(1)
+            detail = (proc.stderr or "").strip().splitlines()[-5:]
+            raise ExternalToolError(
+                f"hmmsearch exited with code {proc.returncode}"
+                + (": " + " | ".join(detail) if detail else "")
+            )
+        if not os.path.exists(hmm_output):
+            raise ExternalToolError(
+                "hmmsearch finished without an error but wrote no result table "
+                f"({hmm_output})"
+            )
 
         if output is not None:
             with atomic_write(hmm_output + ".json", mode="wt", overwrite=True) as f:
