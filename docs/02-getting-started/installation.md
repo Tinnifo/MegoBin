@@ -1,8 +1,15 @@
 # Installation
 
-## Prerequisites
+MegoBin is a framework you change (new encoders, losses, binners), so it is installed from a clone of the repository, in *editable* mode: the environment points at your folder, and an edit takes effect on the next run without reinstalling.
 
-`git`, `mamba` (preferred over `conda`). ~15 GB for the env plus disk for whichever dataset you point ``configs/dataset/example.yaml`` at.
+Two kinds of things have to be installed:
+
+| What | Listed in | Installed by |
+|---|---|---|
+| Python packages (PyTorch, Hydra, scikit-learn, ...) | `pyproject.toml` | pixi |
+| Programs that are not Python packages (HMMER, bedtools, samtools, prodigal, CheckM2) | `pixi.toml` | pixi, from conda-forge and bioconda |
+
+Python 3.11 or newer. Supported and checked on every change: Mac with Apple Silicon and 64-bit Linux (see [What is checked](#what-is-checked)).
 
 ## Clone
 
@@ -11,63 +18,124 @@ git clone https://github.com/Tinnifo/MegoBin.git
 cd MegoBin
 ```
 
-## Option A — Conda (laptop, BioCloud)
+## Install with pixi
+
+[pixi](https://pixi.sh/latest/#installation) is a single program; install it once with the command on its website. Then:
 
 ```bash
-mamba env create -f environment.yml
-mamba activate megobin
-pip install -e .
+pixi install         # builds the environment in .pixi/ from pixi.lock
+pixi run testrun     # checks that the installation works, about a minute
 ```
 
-Verify:
+`pixi.lock` pins the exact version of every package, so everyone gets the same environment. Use the environment in one of two ways:
 
 ```bash
-python -c "import megobin; print(megobin.__file__)"
-pytest tests/test_interfaces.py -v
+pixi run python megobin/pipeline.py --config-name experiment/semibin2_longread dataset.path=data/mydata
+pixi shell           # or: open a shell inside the environment and run commands as usual
 ```
 
-## Option B — Singularity (HPC)
+The default environment uses the CPU build of PyTorch and works the same on a Mac and on Linux.
 
-Build once:
+### GPU (Linux with an NVIDIA card)
 
 ```bash
-singularity build megobin.sif environment.def
+pixi run -e gpu python megobin/pipeline.py --config-name experiment/semibin2_longread dataset.path=data/mydata
 ```
 
-Run:
+The `gpu` environment is the default one with the CUDA build of PyTorch. It needs an NVIDIA driver; check with `pixi run -e gpu python -c "import torch; print(torch.cuda.is_available())"`. On a login node without a GPU, build it with `CONDA_OVERRIDE_CUDA=12 pixi install -e gpu`.
+
+### CheckM2 (scoring bins)
+
+CheckM2 pins package versions that do not fit next to the training stack, so it has an environment of its own. It is only needed for `megobin.evaluate`, never for a run.
 
 ```bash
-singularity exec --nv megobin.sif python megobin/pipeline.py ...
+pixi run -e checkm2 checkm2 database --download     # once, about 3 GB
+pixi run evaluate bins_dir=outputs/<date>/<time>/bins
 ```
 
-## Option C — Read-only
+`pixi run evaluate` runs `python -m megobin.evaluate` in the default environment and starts CheckM2 from the `checkm2` environment (`evaluator.command=[pixi,run,-e,checkm2,checkm2]`).
+
+## Without pixi
+
+pixi reads ordinary conda packages, so the same environment can be built by hand with conda. This route is not pinned by a lock file and is not checked automatically.
 
 ```bash
-pip install hydra-core omegaconf pyyaml
-pip install -e .
+conda create -n megobin -c conda-forge -c bioconda python=3.11 hmmer bedtools samtools
+conda activate megobin
+pip install -e ".[dev]"
+python -m megobin.testrun
 ```
 
-Enough to import `megobin` and compose configs. No training.
+The Python packages alone also install with `pip install -e ".[dev]"` into any Python 3.11 environment. That is enough for the test run and the tests. A real run with the marker-aware DBSCAN binner also needs `hmmsearch` on your PATH, and `megobin.features.run_features` needs `bedtools`.
 
-## External tools
-
-The pipeline core (encoder, training, embedding) runs from the conda env alone. The marker-aware DBSCAN binner ([megobin/binners/dbscan_ensemble.py](../../megobin/binners/dbscan_ensemble.py)) calls out to two external tools:
-
-| Tool | Used by | Install |
-|------|---------|---------|
-| [`hmmsearch`](http://hmmer.org/documentation.html) (HMMER ≥3) | `_call_markers_from_fasta` | `brew install hmmer` (macOS), `mamba install -c bioconda hmmer` |
-| [`prodigal`](https://github.com/hyattpd/Prodigal) (optional, only if `orf_finder=prodigal`) | `run_prodigal` | `mamba install -c bioconda prodigal` |
-| [`FragGeneScan`](https://sourceforge.net/projects/fraggenescan/) (optional, only if `orf_finder=fraggenescan`) | `run_fraggenescan` | `mamba install -c bioconda fraggenescan` |
-
-The default `orf_finder=fast-naive` is pure-Python ([megobin/utils/naive_orffinder.py](../../megobin/utils/naive_orffinder.py)) and needs no external binary.
-
-The marker HMM database (107 single-copy marker genes) lives at [megobin/utils/marker.hmm](../../megobin/utils/marker.hmm) — fetched verbatim from [SemiBin](https://github.com/BigDataBiology/SemiBin/blob/main/SemiBin/marker.hmm). If you cloned without it:
+## The test run
 
 ```bash
-curl -sL https://raw.githubusercontent.com/BigDataBiology/SemiBin/main/SemiBin/marker.hmm \
-  -o megobin/utils/marker.hmm
+pixi run testrun                 # or: python -m megobin.testrun
+pixi run testrun --out testrun   # keep the dataset and the run folder
 ```
 
-To skip the marker pathway entirely (e.g. on a machine without HMMER), pass `+binner.contig_to_marker={}` on the CLI — DBSCAN then runs without marker-F1 bin selection and every contig becomes its own singleton, so this is for plumbing tests, not real runs.
+It builds a small made-up dataset with a known answer (3 genomes, 12 contigs each), runs the `semibin2_longread` experiment on it and checks that the 3 genomes come back as 3 clean bins:
 
-[`CheckM2`](https://github.com/chklovski/CheckM2) is only needed by the standalone judge, `python -m megobin.evaluate bins_dir=<dir>` (the method run no longer scores bins); the entry point reports and exits with code 2 if its CLI isn't on PATH. Install via `mamba install -c bioconda checkm2` and download the diamond DB per the [CheckM2 quick start](https://github.com/chklovski/CheckM2#installation).
+```
+bin    contigs   genomes in the bin
+0           12   genome3
+1           12   genome2
+2           12   genome1
+
+  [ok] the run finished with status OK
+  [ok] 3 bins were written (got 3)
+  [ok] every bin holds contigs of one genome only
+  [ok] all 36 contigs were binned (got 36)
+
+Test run passed.
+```
+
+The marker genes are given as a table, so it needs neither `hmmsearch` nor CheckM2. A pass means the installation works. It says nothing about binning quality on real data.
+
+## Optional extras
+
+| Extra | Install | For |
+|---|---|---|
+| `dev` | `pip install -e ".[dev]"` (included by pixi) | pytest, mypy, ruff, black |
+| `workflow` | `pip install -e ".[workflow]"` | Snakemake, for `hpc/Snakefile` |
+
+## External programs
+
+| Program | Used by | In the pixi environment |
+|---|---|---|
+| [`hmmsearch`](http://hmmer.org/documentation.html) (HMMER 3) | marker genes for the DBSCAN binner (`megobin/utils/markers.py`) | yes |
+| `bedtools`, `samtools` | `megobin.features.run_features` (depth from BAM files) | yes |
+| [`prodigal`](https://github.com/hyattpd/Prodigal) | only with `binner.orf_finder=prodigal` | yes |
+| [`FragGeneScan`](https://sourceforge.net/projects/fraggenescan/) | only with `binner.orf_finder=fraggenescan` | no; install it yourself |
+| [`CheckM2`](https://github.com/chklovski/CheckM2) | `python -m megobin.evaluate` | yes, in the `checkm2` environment |
+
+The default `orf_finder=fast-naive` is pure Python ([megobin/utils/naive_orffinder.py](../../megobin/utils/naive_orffinder.py)) and needs no external program.
+
+The marker HMM database (107 single-copy marker genes) is [megobin/utils/marker.hmm](../../megobin/utils/marker.hmm), taken verbatim from [SemiBin](https://github.com/BigDataBiology/SemiBin/blob/main/SemiBin/marker.hmm).
+
+To skip the marker step entirely, pass `+binner.contig_to_marker={}` on the command line. DBSCAN then runs without marker-based bin selection, so this is for plumbing tests, not real runs.
+
+## Changing the dependencies
+
+- A Python package: edit `dependencies` in `pyproject.toml`, then run `pixi lock`.
+- A program that is not a Python package: edit `pixi.toml`, then run `pixi lock`.
+- Commit `pixi.lock` together with the change. On a machine without an NVIDIA driver, run `CONDA_OVERRIDE_CUDA=12 pixi lock` so the `gpu` environment can be solved too.
+
+## What is checked
+
+`.github/workflows/ci.yml` runs on every pull request and on `main`:
+
+| Check | Mac (Apple Silicon) | Linux |
+|---|---|---|
+| pixi default environment: test run, tests | yes | yes, plus the type check |
+| pixi `checkm2` environment installs and starts | yes | yes |
+| Python packages of `pyproject.toml` alone (installed with pip): test run | no | yes |
+
+The last row guards the dependency list itself: pixi brings extra packages along with PyTorch, so only an install from `pyproject.toml` alone shows that nothing is missing from it.
+
+Not checked automatically: the `gpu` environment (the runners have no GPU), a real CheckM2 scoring (the database is not downloaded), the conda route, Intel Macs, Windows, and `environment.def`.
+
+## Apptainer / Singularity
+
+`environment.def` in the repository root predates this page. It has not been updated or tested with the current dependency list, so treat it as a starting point, not a working recipe.

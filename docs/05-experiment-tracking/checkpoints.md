@@ -1,6 +1,6 @@
-# Checkpoints and DVC
+# Checkpoints
 
-Three artifacts per run: `encoder.pt`, `.hydra/config.yaml`, `run_meta.json`. [DVC](https://dvc.org/doc) handles the large stuff.
+Three artifacts per run: `encoder.pt`, `.hydra/config.yaml`, `run_meta.json`. Datasets and run folders are not committed to Git (`.gitignore` excludes `data/` and `outputs/`).
 
 ## What's saved
 
@@ -58,62 +58,29 @@ Written by `TensorBoardLogger.log_config`:
   "checkpoints": [{"name": "checkpoint", "path": "...", "source": "..."}],
   "config": { ... },
   "git_sha": "a1b2c3...",
-  "env_hash": "sha256 of environment.yml",
-  "dvc_version": "3.x.y"
+  "env_hash": "sha256 of pixi.lock"
 }
 ```
 
 - `git_sha` — `git rev-parse HEAD` at run time. Misleading if uncommitted changes; commit before long runs. `unknown` outside a git checkout.
-- `env_hash` — sha256 of `environment.yml`. Different hash → environments may not reproduce.
-- `dvc_version` — DVC tool version, not data version.
+- `env_hash` — sha256 of `pixi.lock`, the file that pins every package of the environment. Different hash → environments may not reproduce. `missing` when the file is absent.
 - `checkpoints` — list (multi-entry for `checkpoint_per_phase: true`).
 
-## DVC
+## What to keep
 
-For datasets and pinned checkpoints. `.gitignore` already excludes `data/`, `outputs/`, `.dvc/cache/`. Reference: [DVC user guide](https://dvc.org/doc/user-guide), [`dvc add`](https://dvc.org/doc/command-reference/add), [`dvc remote`](https://dvc.org/doc/command-reference/remote).
-
-Setup:
-
-```bash
-dvc init
-dvc remote add -d biocloud-s3 s3://tinnifo-metagenomic-binning/
-```
-
-Version a dataset:
-
-```bash
-dvc add data/<your_dataset>
-git add data/<your_dataset>.dvc .gitignore
-git commit -m "Track <your_dataset> with DVC"
-dvc push
-```
-
-Version a checkpoint:
-
-```bash
-dvc add outputs/2026-04-23/14-35-02/encoder.pt
-git add outputs/2026-04-23/14-35-02/encoder.pt.dvc
-git commit -m "Pin H1-seed1-uncertain_gen encoder"
-dvc push
-```
-
-## When to track
-
-| Artifact | Action |
-|----------|--------|
-| Datasets, published-result checkpoints | DVC-track |
-| Exploratory `outputs/<date>/<time>/` | Leave local |
+| Artifact | Where |
+|----------|-------|
 | Configs, hypothesis notes | Commit to Git |
-
-Anti-pattern: DVC-tracking every `outputs/` directory.
+| Exploratory `outputs/<date>/<time>/` | Leave local |
+| Datasets, checkpoints behind published results | Keep outside Git, with a note of where (path or archive DOI) |
 
 ## Reproducing a run
 
 ```bash
 git checkout $(jq -r '.git_sha' run_meta.json)
-mamba env create -f environment.yml && mamba activate megobin
-dvc pull data/<your_dataset>
-python megobin/pipeline.py --config-name experiment/uncertain_gen_dbscan seed=1
+pixi install
+# put the dataset the run used back under data/<your_dataset>
+pixi run python megobin/pipeline.py --config-name experiment/uncertain_gen_dbscan seed=1
 ```
 
 Bit-for-bit identical is rare on GPUs. Eval metrics should land within tolerance.

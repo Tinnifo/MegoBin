@@ -12,7 +12,7 @@ Default tracker (see [TensorBoard docs](https://www.tensorflow.org/tensorboard/g
 | Phase-scoped `phase{n}/...` | Scalars               | Two-phase only               |
 | Checkpoints              | `checkpoints/` subdir    | After save                   |
 
-`log_dataframe` uses `df.to_markdown()` — needs `tabulate` (in `environment.yml`).
+`log_dataframe` uses `df.to_markdown()` — needs `tabulate` (in `pyproject.toml`).
 
 ## Logdir
 

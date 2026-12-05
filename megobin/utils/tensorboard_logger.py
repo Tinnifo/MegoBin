@@ -71,8 +71,9 @@ class TensorBoardLogger:
 
         self._meta["config"] = config
         self._meta["git_sha"] = _git_sha()
-        self._meta["env_hash"] = _file_hash(Path("environment.yml"))
-        self._meta["dvc_version"] = _dvc_version()
+        # pixi.lock pins every package of the environment (see pixi.toml).
+        project_root = Path(__file__).resolve().parents[2]
+        self._meta["env_hash"] = _file_hash(project_root / "pixi.lock")
         self._write_meta()
 
     def log_text(self, key: str, text: str) -> None:
@@ -119,18 +120,6 @@ def _file_hash(path: Path) -> str:
     if not path.exists():
         return "missing"
     return hashlib.sha256(path.read_bytes()).hexdigest()[:12]
-
-
-def _dvc_version() -> str:
-    try:
-        return (
-            subprocess.check_output(["dvc", "version"], stderr=subprocess.DEVNULL)
-            .decode()
-            .strip()
-            .split("\n")[0]
-        )
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        return "unknown"
 
 
 def _flatten(d: dict[str, Any], prefix: str = "") -> dict[str, Any]:

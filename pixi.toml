@@ -1,0 +1,56 @@
+# Environments for MegoBin, for Mac (Apple Silicon) and Linux.
+#
+#   pixi install            build the default environment (CPU)
+#   pixi run testrun        check that the installation works (about a minute)
+#   pixi run test           run the test suite
+#
+# pixi installs the programs that are not Python packages (HMMER, bedtools, ...)
+# from conda-forge and bioconda, and the Python packages listed in pyproject.toml.
+# See docs/02-getting-started/installation.md.
+
+[workspace]
+name = "megobin"
+channels = ["conda-forge", "bioconda"]
+platforms = [
+    "osx-arm64",
+    "linux-64",
+    # Same machines as linux-64, plus an NVIDIA driver: used by the `gpu` environment.
+    { name = "linux-64-cuda", subdir = "linux-64", cuda = "12" },
+]
+
+[dependencies]
+python = "3.11.*"
+pytorch = ">=2.3"        # CPU build; the GPU build is the `gpu` environment below
+hmmer = ">=3.3"          # hmmsearch: marker genes for the DBSCAN binner
+prodigal = "*"           # only for binner.orf_finder=prodigal
+bedtools = "*"           # megobin.features.run_features (depth from BAM files)
+samtools = "*"
+
+[pypi-dependencies]
+# MegoBin itself, editable: edits in this folder take effect without reinstalling.
+megobin = { path = ".", editable = true, extras = ["dev"] }
+
+[tasks]
+testrun = "python -m megobin.testrun"
+test = "pytest"
+typecheck = "mypy megobin"
+# Score bins with the CheckM2 of the `checkm2` environment:
+#   pixi run evaluate bins_dir=outputs/<date>/<time>/bins
+evaluate = "python -m megobin.evaluate 'evaluator.command=[pixi,run,-e,checkm2,checkm2]'"
+
+# --- GPU (Linux with an NVIDIA card): pixi run -e gpu <command> -----------------
+[feature.gpu]
+platforms = ["linux-64-cuda"]
+
+[feature.gpu.dependencies]
+pytorch-gpu = "*"
+
+# --- CheckM2, the judge, in an environment of its own ---------------------------
+# CheckM2 pins versions that do not fit next to the training stack, so it is kept
+# apart. Download its database once: pixi run -e checkm2 checkm2 database --download
+[feature.checkm2.dependencies]
+checkm2 = ">=1.1"
+
+[environments]
+gpu = ["gpu"]
+checkm2 = { features = ["checkm2"], no-default-feature = true }

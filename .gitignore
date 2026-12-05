@@ -7,7 +7,7 @@ build/
 dist/
 *.eggs
 
-# Data and model artifacts (use DVC)
+# Data and model artifacts (not committed)
 *.pt
 *.npy
 *.npz
@@ -15,10 +15,6 @@ dist/
 *.sif
 data/*
 !data/.gitkeep
-
-# DVC internals
-.dvc/cache/
-.dvc/tmp/
 
 # TensorBoard event files live under Hydra's outputs/ tree (already
 # ignored below); also ignore a top-level tb/ from any ad-hoc scripts.
@@ -64,3 +60,7 @@ CLAUDE.md
 /.wiki/
 CLAUDE.local.md
 .wiki
+
+# Local environments (pixi builds .pixi/)
+.pixi/
+.venv/

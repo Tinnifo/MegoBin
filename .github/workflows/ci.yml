@@ -1,0 +1,67 @@
+name: ci
+
+# Builds the environments exactly as the installation page describes them, on
+# Mac and on Linux, and runs the test run in each. If this is green, the
+# install instructions work.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  pixi:
+    name: pixi (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          pixi-version: v0.86.0
+          locked: true
+          cache: true
+      - name: Test run (installation check)
+        run: pixi run testrun
+      - name: Tests
+        run: pixi run test
+      - name: Type check
+        if: matrix.os == 'ubuntu-latest'
+        run: pixi run typecheck
+      - name: External programs are present
+        run: pixi run hmmsearch -h > /dev/null
+
+  checkm2:
+    name: checkm2 environment (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          pixi-version: v0.86.0
+          locked: true
+          environments: checkm2
+      # Only checks that CheckM2 installs and starts; its database is not downloaded.
+      - run: pixi run -e checkm2 checkm2 --version
+
+  pyproject:
+    # pixi brings extra packages along with PyTorch, so it can hide a package
+    # that is missing from pyproject.toml. This job installs from pyproject.toml
+    # alone, which is what a published package would do.
+    name: pyproject.toml alone (pip, ubuntu-latest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e .
+      - name: Test run (installation check)
+        run: python -m megobin.testrun
