@@ -66,10 +66,12 @@ When the first two are green, the release is on <https://pypi.org/project/megobi
 To check that the release installs, put it into a new, empty Python environment and start the test run. The commands are for a terminal on a Mac or on Linux, the two systems MegoBin supports. They need Python 3.11 or newer, and `python3 --version` shows yours. Put the number of your release in place of `0.1.0`.
 
 ```bash
-python3 -m venv /tmp/megobin-check                     # a new, empty environment
-/tmp/megobin-check/bin/pip install megobin==0.1.0      # downloads PyTorch too, so it takes a few minutes
-/tmp/megobin-check/bin/python -m megobin.testrun       # about a minute
+python3 -m venv /tmp/megobin-check
+/tmp/megobin-check/bin/pip install megobin==0.1.0
+/tmp/megobin-check/bin/python -m megobin.testrun
 ```
+
+The first command makes a new, empty environment. The second downloads PyTorch too, so it takes a few minutes. The third takes about a minute.
 
 The test run bins a made-up dataset and ends with the line `Test run passed.` Before that line it lists the outside programs it looks for. `pip` installs Python packages only, so the list shows `hmmsearch` (a program of HMMER) and `bedtools` as `MISSING` unless they are on the computer already. That is expected after a `pip` install and does not fail the test run. MegoBin starts `hmmsearch` to find marker genes and `bedtools` to read depth from BAM files, so work on real data usually needs the complete install, the one in [installation.md](../02-getting-started/installation.md).
 

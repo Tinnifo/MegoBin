@@ -9,15 +9,22 @@ A tracker records what a run did: its config, the loss over time, the checkpoint
 | `wandb` | your project on [wandb.ai](https://wandb.ai); or disk only, in offline mode | yes for uploading, no for offline mode | the `tracking` environment | the run's page on wandb.ai |
 | `none` | nowhere | no | the default environment | |
 
-```bash
-# TensorBoard: nothing to add, it is the default
-pixi run python megobin/pipeline.py --config-name experiment/semibin2_longread dataset.path=data/mydata
+TensorBoard is the default, so there is nothing to add:
 
-# MLflow or Weights & Biases: the tracking environment, and one word
+```bash
+pixi run python megobin/pipeline.py --config-name experiment/semibin2_longread dataset.path=data/mydata
+```
+
+MLflow and Weights & Biases take the `tracking` environment and one more word:
+
+```bash
 pixi run -e tracking python megobin/pipeline.py --config-name experiment/semibin2_longread dataset.path=data/mydata logger=mlflow
 pixi run -e tracking python megobin/pipeline.py --config-name experiment/semibin2_longread dataset.path=data/mydata logger=wandb
+```
 
-# No tracker
+No tracker:
+
+```bash
 pixi run python megobin/pipeline.py --config-name experiment/semibin2_longread dataset.path=data/mydata logger=none
 ```
 
@@ -44,8 +51,10 @@ See [tensorboard.md](tensorboard.md).
 ```bash
 pixi run -e tracking python megobin/pipeline.py --config-name experiment/semibin2_longread \
     dataset.path=data/mydata logger=mlflow logger.experiment=my-question logger.run_name=baseline
-pixi run -e tracking mlflow ui --backend-store-uri sqlite:///mlflow.db     # then open http://127.0.0.1:5000
+pixi run -e tracking mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
+
+The second command starts the MLflow UI. Open <http://127.0.0.1:5000> in a browser to see it.
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -60,8 +69,15 @@ What a run looks like in MLflow: the config as flattened *parameters* (`trainer.
 
 ## Weights & Biases
 
+Log in once. The command asks for the key from wandb.ai/authorize:
+
 ```bash
-pixi run -e tracking wandb login        # once; it asks for the key from wandb.ai/authorize
+pixi run -e tracking wandb login
+```
+
+Then start a run:
+
+```bash
 pixi run -e tracking python megobin/pipeline.py --config-name experiment/semibin2_longread \
     dataset.path=data/mydata logger=wandb logger.project=my-question logger.name=baseline
 ```

@@ -17,23 +17,36 @@ When an override fails, first check which of the four you need.
 
 ## Single runs
 
-```bash
-# Run the default experiment as-is
-python megobin/pipeline.py --config-name experiment/uncertain_gen_dbscan
+Run the default experiment as it is:
 
-# Same thing, but swap one slot
+```bash
+python megobin/pipeline.py --config-name experiment/uncertain_gen_dbscan
+```
+
+The same, with one slot swapped:
+
+```bash
 python megobin/pipeline.py --config-name experiment/uncertain_gen_dbscan \
   filter=uncertainty
+```
 
-# Swap several slots at once
+Several slots swapped at once:
+
+```bash
 python megobin/pipeline.py --config-name experiment/uncertain_gen_dbscan \
   filter=uncertainty binner=dbscan_ensemble_semibin
+```
 
-# Tweak hyperparameters of the selected encoder and optimizer
+Other hyperparameters for the selected encoder and optimizer:
+
+```bash
 python megobin/pipeline.py --config-name experiment/semibin2_longread \
   encoder.hidden_dim=256 encoder.dropout=0.1 trainer.optimizer.lr=3e-4
+```
 
-# Combine slot swaps and value overrides
+A slot swap together with a value override:
+
+```bash
 python megobin/pipeline.py --config-name experiment/uncertain_gen_dbscan \
   filter=uncertainty filter.ratio=0.2
 ```
@@ -42,60 +55,87 @@ The learning rate belongs to the optimizer, and the optimizer sits inside the tr
 
 ## Lists, dicts, and special values
 
+A list:
+
 ```bash
-# Override a list
 python megobin/pipeline.py 'binner.eps_values=[0.1,0.3,0.5]'
+```
 
-# A list of dicts: one entry in the interventions ledger
+A list of dicts, here one entry in the interventions ledger:
+
+```bash
 python megobin/pipeline.py 'pipeline.interventions=[{name: eps_grid, level: L1}]'
+```
 
-# null / None: the single-phase trainer without a scheduler
+`null` (Python's `None`), here the single-phase trainer without a scheduler:
+
+```bash
 python megobin/pipeline.py --config-name experiment/semibin2_longread \
   trainer.scheduler=null
+```
 
-# String with spaces
+A string with spaces:
+
+```bash
 python megobin/pipeline.py "logger.name='hinge baseline, seed 1'"
+```
 
-# Remove a slot entirely
+A slot removed entirely:
+
+```bash
 python megobin/pipeline.py '~filter'
 ```
 
-The last one, `~key`, is the *delete* prefix. It is useful when an experiment config sets a filter but you want to run without one. Without a filter config MegoBin keeps every contig, the same as `filter=no_op`.
+`~key` is the *delete* prefix. It is useful when an experiment config sets a filter but you want to run without one. Without a filter config MegoBin keeps every contig, the same as `filter=no_op`.
 
 ## Multirun: sweeps via `-m` / `--multirun`
 
 Comma-separated values are combined in every possible way (a Cartesian product). See [multi-run](https://hydra.cc/docs/tutorials/basic/running_your_app/multi-run/).
 
+A sweep over one value, 3 seeds:
+
 ```bash
-# 1D sweep: 3 seeds
 python megobin/pipeline.py -m --config-name experiment/uncertain_gen_dbscan \
   seed=1,2,3
+```
 
-# 2D ablation: 2 losses × 2 binners = 4 runs
+An ablation over two slots, 2 losses × 2 binners = 4 runs:
+
+```bash
 python megobin/pipeline.py -m --config-name experiment/semibin2_longread \
   loss=hinge,mahalanobis_bce binner=dbscan_ensemble,dbscan_ensemble_semibin
+```
 
-# Mix slot swaps with hyperparameter sweeps: 2 binners × 3 margins = 6 runs
+A slot swap mixed with a hyperparameter sweep, 2 binners × 3 margins = 6 runs:
+
+```bash
 python megobin/pipeline.py -m --config-name experiment/semibin2_longread \
   binner=dbscan_ensemble,dbscan_ensemble_semibin loss.margin=0.5,1.0,2.0
 ```
 
 Sweep the loss on an experiment with the single-phase trainer, such as `semibin2_longread`. In `uncertain_gen_dbscan` each training phase names its own loss (`configs/trainer/two_phase.yaml`), so `loss=...` changes nothing there.
 
-Hydra has built-in [sweep helpers](https://hydra.cc/docs/advanced/override_grammar/extended/) for the common shapes:
+Hydra has built-in [sweep helpers](https://hydra.cc/docs/advanced/override_grammar/extended/) for the common shapes.
+
+`range(start, stop[, step])` stops before `stop`, so this is 10, 20, 30:
 
 ```bash
-# range(start, stop[, step]): exclusive on stop, so this is 10, 20, 30
 python megobin/pipeline.py -m --config-name experiment/semibin2_longread \
   'trainer.epochs=range(10, 40, 10)'
+```
 
-# choice: same as comma list, but explicit
+`choice` is the same as a comma list, written out:
+
+```bash
 python megobin/pipeline.py -m 'encoder.hidden_dim=choice(128, 256, 512)'
+```
 
-# glob: match config files in a group by pattern
-python megobin/pipeline.py -m 'binner=glob(dbscan*)'   # all binners starting with "dbscan"
+`glob` matches the config files of a group by a pattern. The first command takes all binners whose name starts with `dbscan`, the second takes every loss:
+
+```bash
+python megobin/pipeline.py -m 'binner=glob(dbscan*)'
 python megobin/pipeline.py -m --config-name experiment/semibin2_longread \
-  'loss=glob(*)'                                       # every loss
+  'loss=glob(*)'
 ```
 
 For hyperparameter optimization beyond a grid, install a sweeper plugin: [`hydra-optuna-sweeper`](https://hydra.cc/docs/plugins/optuna_sweeper/) for Bayesian optimization, [`hydra-ax-sweeper`](https://hydra.cc/docs/plugins/ax_sweeper/) for Ax. You add `hydra/sweeper=optuna` to the CLI and Hydra calls Optuna for you. A sweeper optimizes the value that the run returns. MegoBin's `main` returns nothing, because scoring is a separate command, so a sweeper needs a small wrapper that runs the pipeline and returns a score. It is worth the setup once the learning rate and the layer sizes start to matter.
@@ -139,14 +179,18 @@ Leave the experiment file alone: override on the CLI, let Hydra write the compos
 
 ## Naming runs and controlling output dirs
 
-By default Hydra writes to `outputs/<date>/<time>/`. For sweeps, it switches to `multirun/<date>/<time>/<job_num>/`. You override either pattern with the [`hydra.*` namespace](https://hydra.cc/docs/configure_hydra/workdir/):
+By default Hydra writes to `outputs/<date>/<time>/`. For sweeps, it switches to `multirun/<date>/<time>/<job_num>/`. You override either pattern with the [`hydra.*` namespace](https://hydra.cc/docs/configure_hydra/workdir/).
+
+An output folder of your choice for a single run:
 
 ```bash
-# Custom single-run output dir
 python megobin/pipeline.py \
   hydra.run.dir=outputs/h1_baseline_seed1
+```
 
-# Custom multirun root + per-job subdir
+A root folder of your choice for a multirun, with one subfolder per job:
+
+```bash
 python megobin/pipeline.py -m --config-name experiment/semibin2_longread \
   hydra.sweep.dir=outputs/h1_ablation \
   'hydra.sweep.subdir=${hydra:runtime.choices.loss}_seed${seed}' \
@@ -155,7 +199,7 @@ python megobin/pipeline.py -m --config-name experiment/semibin2_longread \
 
 `${hydra:runtime.choices.loss}` is the name of the option chosen for the `loss` group, here `hinge` or `mahalanobis_bce`. A plain `${loss}` would paste the whole loss config into the folder name.
 
-That last pattern is the recommended run-naming convention (`{hypothesis-id}-{seed}-{config-name}`). Pin it once in each experiment config:
+The second pattern is the recommended run-naming convention (`{hypothesis-id}-{seed}-{config-name}`). Pin it once in each experiment config:
 
 ```yaml
 # configs/experiment/h1_uncertainty.yaml
@@ -173,17 +217,27 @@ Then `-m seed=1,2,3 loss=hinge,mahalanobis_bce` gives you named directories such
 
 Two flags are worth memorizing: `--cfg job` and `--cfg hydra`. See [Hydra command-line flags](https://hydra.cc/docs/advanced/hydra-command-line-flags/).
 
+Print the composed config without running anything:
+
 ```bash
-# Print the composed config without running anything
 python megobin/pipeline.py --config-name experiment/uncertain_gen_dbscan --cfg job
+```
 
-# Print the config including all the Hydra plumbing
+Print the config together with Hydra's own settings:
+
+```bash
 python megobin/pipeline.py --config-name experiment/uncertain_gen_dbscan --cfg hydra
+```
 
-# List all config groups and their options
+List all config groups and their options:
+
+```bash
 python megobin/pipeline.py --help
+```
 
-# Check one combination of a planned sweep, with the interpolations filled in
+Check one combination of a planned sweep, with the interpolations filled in:
+
+```bash
 python megobin/pipeline.py --config-name experiment/semibin2_longread \
   loss=mahalanobis_bce seed=1 --cfg job --resolve
 ```
@@ -192,11 +246,15 @@ python megobin/pipeline.py --config-name experiment/semibin2_longread \
 
 ## Launching on the cluster
 
-Hydra has [launcher plugins](https://hydra.cc/docs/plugins/submitit_launcher/). The one you want for AAU AI Lab is the Submitit launcher, which knows SLURM:
+Hydra has [launcher plugins](https://hydra.cc/docs/plugins/submitit_launcher/). The one you want for AAU AI Lab is the Submitit launcher, which knows SLURM. The first command adds the plugin to `pixi.toml` and `pixi.lock`:
 
 ```bash
-pixi add --pypi hydra-submitit-launcher   # adds the plugin to pixi.toml and pixi.lock
+pixi add --pypi hydra-submitit-launcher
+```
 
+Then one command starts the sweep:
+
+```bash
 python megobin/pipeline.py -m --config-name experiment/semibin2_longread \
   hydra/launcher=submitit_slurm \
   hydra.launcher.partition=gpu \
