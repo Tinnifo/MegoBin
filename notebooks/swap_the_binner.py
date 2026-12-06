@@ -630,7 +630,8 @@ def _(genome_of, new, threshold):
 def _():
     mo.md(r"""
     The next cell tries every threshold between 0.60 and 1.00 and records how many bins come
-    out, how many contigs are left without a bin, and whether the bins are the genomes.
+    out, how many of them hold contigs of more than one genome, how many contigs are left
+    without a bin, and whether the bins are the genomes.
     """)
     return
 
@@ -645,6 +646,7 @@ def _(contig_names, embedding, genome_of):
             {
                 "threshold": _t,
                 "bins": len(_table),
+                "bins with more than one genome": int((_table["n_genomes"] > 1).sum()),
                 "contigs without a bin": int((_labels < 0).sum()),
                 "bins are the genomes": recovers_genomes(_table),
             }
@@ -718,29 +720,47 @@ def _(embedding, sweep):
 @app.cell(hide_code=True)
 def _(embedding, sweep):
     _right = sweep[sweep["bins are the genomes"]]["threshold"]
+    # One range in the middle: the thresholds with the right bins follow each other
+    # in the table without a gap, and the range ends before both ends of the table.
     _middle = (
         len(_right) > 0
+        and _right.index.max() - _right.index.min() + 1 == len(_right)
         and sweep["threshold"].min() < _right.min()
         and _right.max() < sweep["threshold"].max()
     )
     if _middle:
+        # What happens on each side of the range is counted, because it depends on
+        # the embedding, and the embedding differs a little from computer to computer.
         _below = sweep[sweep["threshold"] < _right.min()]
+        _above = sweep[sweep["threshold"] > _right.max()]
+        _shared = int((_below["bins with more than one genome"] > 0).sum())
         _loose = int((_below["contigs without a bin"] > 0).sum())
-        _also = (
-            f", and at {_loose} of those thresholds some contigs are left without a bin as well"
-            if _loose
-            else ""
-        )
+        _lost = int((_above["contigs without a bin"] > 0).sum())
+        if _shared == len(_below):
+            _also = (
+                f", and at {_loose} of those thresholds some contigs are left without a bin as well"
+                if _loose
+                else ""
+            )
+            _low = f"Below that range contigs of different genomes share a bin{_also}."
+        else:
+            _low = (
+                f"Of the {len(_below)} thresholds below that range, {_shared} give a bin that "
+                f"holds contigs of different genomes and {_loose} leave contigs without a bin."
+            )
+        if _lost == len(_above) and sweep["bins"].iloc[-1] == 0:
+            _high = "Above it contigs lose their bin, until no bin is left."
+        else:
+            _high = f"Of the {len(_above)} thresholds above it, {_lost} leave contigs without a bin."
         _result = (
             "**K-medoid finds the three genomes only in a middle range of the threshold.** "
             f"On this embedding the bins are the genomes from {_right.min():.3f} to "
-            f"{_right.max():.3f}. Below that range contigs of different genomes share a "
-            f"bin{_also}. Above it contigs lose their bin, until no bin is left."
+            f"{_right.max():.3f}. {_low} {_high}"
         )
     else:
         _result = (
-            "**On this embedding there is no middle range of the threshold in which "
-            "K-medoid finds the three genomes.**"
+            "**On this embedding K-medoid does not find the three genomes in one middle "
+            "range of the threshold.**"
         )
     mo.md(f"""
     {_result} Top: bins found. Bottom: contigs without a bin. The blue band marks the

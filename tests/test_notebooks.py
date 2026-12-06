@@ -88,11 +88,12 @@ def test_swap_the_binner_finds_the_genomes_with_both_binners():
     # The caption also says what happens on each side of that range.
     below = sweep[sweep["threshold"] < right.min()]
     above = sweep[sweep["threshold"] > right.max()]
-    # Below it, contigs of different genomes share a bin: there are fewer bins
-    # than genomes, and they hold more contigs than that many genomes of 12 have.
-    n_contigs = len(defs["genome_of"])
-    assert (below["bins"] < 3).all()
-    assert (n_contigs - below["contigs without a bin"] > 12 * below["bins"]).all()
+    # Below it, contigs of different genomes share a bin. The sweep counts such
+    # bins itself. The number of bins cannot stand in for that count: just under
+    # the range a threshold can give three bins, one of them with a contig of
+    # another genome. Whether a threshold of the sweep lands there depends on
+    # the processor and on the number of threads that trained the encoder.
+    assert (below["bins with more than one genome"] > 0).all()
     # Above it, contigs lose their bin, until no bin is left.
     assert (above["contigs without a bin"] > 0).all()
     assert sweep["bins"].iloc[-1] == 0

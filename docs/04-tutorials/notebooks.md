@@ -69,6 +69,8 @@ For the loss of the second notebook the two files are `megobin/losses/balanced_h
 
 `tests/test_notebooks.py` runs every cell of both notebooks and checks the result of each step against the known genomes: the runs whose bins are the three genomes, and the run of the second notebook that gives no bins. It also checks what the captions of the two figures say. The tests run in the `notebooks` environment, on a Mac and on Linux, for every pull request.
 
+The numbers of a run differ a little from computer to computer. The processor and the number of threads change the rounding during training, so the trained encoder is not exactly the same everywhere. In the first notebook, for example, the threshold just under the range in which K-medoid finds the genomes gives two bins on some computers and three on others. So a sentence that depends on a run is computed from that run in its cell, with another sentence for the case that the run comes out differently. The tests check what the sentence says. They hold no number that is true on one computer only.
+
 The outputs that molab shows are stored in `notebooks/__marimo__/session/`. After a change to a notebook, run these three commands in this order, then commit the notebook together with that folder:
 
 ```bash
