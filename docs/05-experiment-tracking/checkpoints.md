@@ -76,10 +76,16 @@ Written by `TensorBoardLogger.log_config`:
 
 ## Reproducing a run
 
+Check out the commit of the run and build its environment:
+
 ```bash
 git checkout $(jq -r '.git_sha' run_meta.json)
 pixi install
-# put the dataset the run used back under data/<your_dataset>
+```
+
+Put the dataset that the run used back under `data/<your_dataset>`, then start the run again:
+
+```bash
 pixi run python megobin/pipeline.py --config-name experiment/uncertain_gen_dbscan seed=1
 ```
 

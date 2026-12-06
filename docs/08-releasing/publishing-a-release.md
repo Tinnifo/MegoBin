@@ -1,6 +1,6 @@
 # Publishing a release
 
-A release is a numbered copy of MegoBin on [PyPI](https://pypi.org/project/megobin/), the public index where `pip` looks for Python packages. Once a release is there, `pip install megobin` installs it, and a paper can name the number it used. Until the first release that PyPI page does not exist, and the link shows an error page.
+A release is a numbered copy of MegoBin on [PyPI](https://pypi.org/project/megobin/), the public index where `pip` looks for Python packages. Once a release is there, `pip install megobin` installs it, and a paper can name the number it used. The first release, 0.1.0, went there on 2026-12-06.
 
 `pip` brings the Python part of MegoBin. The outside programs that MegoBin starts, such as HMMER and bedtools, still come with pixi, the program that installs MegoBin's complete environment. [installation.md](../02-getting-started/installation.md) lists them and describes that install.
 
@@ -26,7 +26,7 @@ A number can be used once. PyPI refuses a second upload under a number that was 
 
 PyPI has to know that an upload comes from the right place. MegoBin uses PyPI's trusted publishing for that. You tell PyPI once which repository and which workflow may upload the project, and at upload time GitHub proves that the request comes from there. No password and no token is stored anywhere.
 
-On pypi.org, sign in with your PyPI account, open "Publishing" in the sidebar of the account, choose GitHub, and fill in the form:
+This was set up before the first release, and a release does not need it again. The entry is on pypi.org, under "Publishing" in the settings of the project `megobin`, for anyone who is signed in as an owner of the project. It holds these values:
 
 | Field | Value | What it is |
 |---|---|---|
@@ -36,19 +36,19 @@ On pypi.org, sign in with your PyPI account, open "Publishing" in the sidebar of
 | Workflow name | `publish.yml` | the file name of the workflow, without its folder |
 | Environment name | `pypi` | the name under which the upload job in `publish.yml` runs (its line `name: pypi` under `environment:`) |
 
-A GitHub environment is a name that a job can run under. GitHub creates the environment `pypi` by itself the first time the upload job runs, so nothing has to be set up on GitHub.
+A GitHub environment is a name that a job can run under. GitHub made the environment `pypi` by itself the first time the upload job ran, so nothing was set up on GitHub.
 
-Before the first release, PyPI calls this entry a pending publisher. It does not reserve the name `megobin`. Until the first upload someone else can still register a project of that name. PyPI then cancels the entry, and MegoBin needs another name on PyPI. So make the first release soon after filling in the form, and look before you do: as long as the entry stands, "Publishing" in the sidebar of your account lists it. With the first upload PyPI creates the project `megobin`, makes the account that filled in the form its owner, and turns the entry into an ordinary publisher. Later releases need no new entry.
+The entry has to be made again when one of its values changes, for example when the repository or the workflow file gets a new name. An entry cannot be edited, so add one with the new values on that "Publishing" page and remove the old one.
+
+The project on PyPI did not exist before the first release. The entry was made ahead of it, under "Publishing" in the sidebar of a PyPI account, where PyPI calls it a pending publisher. The first upload created the project `megobin`, made that account its owner, and turned the entry into an ordinary publisher.
 
 ## Make a release
-
-The one-time setup above comes first. For the first release, 0.1.0, steps 1 and 2 are done as well: `pyproject.toml` says `0.1.0`, and `CHANGES.md` describes what went into it. Start at step 3.
 
 1. Choose the number. It has to be new. A common habit is to raise the last part for repairs (`0.1.1`) and the middle part when something is added or changed (`0.2.0`).
 2. In a pull request, set the number in `pyproject.toml` and describe the changes in `CHANGES.md`. Merge it when its checks are green. Two of the checks are jobs of `publish.yml`: `build the package` and `fetch the built files (rehearsal)`. They do what a release does, with two exceptions that need a real release: comparing the tag with the number, and the upload. The pull request lists the third job, `upload to PyPI`, as skipped.
 3. Open <https://github.com/Tinnifo/MegoBin/releases/new>. The same page is reached from the repository page through "Releases" and then "Draft a new release".
-4. Open "Choose a tag", type the tag, and click "Create new tag". The tag is `v` followed by the number in `pyproject.toml`, for example `v0.1.0`. Leave "Target" on `main`.
-5. Type a title, for example `v0.1.0`. Describe the release, or click "Generate release notes".
+4. Open "Choose a tag", type the tag, and click "Create new tag". The tag is `v` followed by the number in `pyproject.toml`, for example `v0.1.1`. Leave "Target" on `main`.
+5. Type a title, for example `v0.1.1`. Describe the release, or click "Generate release notes".
 6. Click "Publish release".
 
 ## Watch it arrive
@@ -66,10 +66,12 @@ When the first two are green, the release is on <https://pypi.org/project/megobi
 To check that the release installs, put it into a new, empty Python environment and start the test run. The commands are for a terminal on a Mac or on Linux, the two systems MegoBin supports. They need Python 3.11 or newer, and `python3 --version` shows yours. Put the number of your release in place of `0.1.0`.
 
 ```bash
-python3 -m venv /tmp/megobin-check                     # a new, empty environment
-/tmp/megobin-check/bin/pip install megobin==0.1.0      # downloads PyTorch too, so it takes a few minutes
-/tmp/megobin-check/bin/python -m megobin.testrun       # about a minute
+python3 -m venv /tmp/megobin-check
+/tmp/megobin-check/bin/pip install megobin==0.1.0
+/tmp/megobin-check/bin/python -m megobin.testrun
 ```
+
+The first command makes a new, empty environment. The second downloads PyTorch too, so it takes a few minutes. The third takes about a minute.
 
 The test run bins a made-up dataset and ends with the line `Test run passed.` Before that line it lists the outside programs it looks for. `pip` installs Python packages only, so the list shows `hmmsearch` (a program of HMMER) and `bedtools` as `MISSING` unless they are on the computer already. That is expected after a `pip` install and does not fail the test run. MegoBin starts `hmmsearch` to find marker genes and `bedtools` to read depth from BAM files, so work on real data usually needs the complete install, the one in [installation.md](../02-getting-started/installation.md).
 
@@ -80,10 +82,10 @@ If the last line is `Test run FAILED.`, the lines above it name what failed, and
 | What you see | What it means | What to do |
 |---|---|---|
 | No run of `package` appears under "Actions" | Most likely the release was saved as a draft, and a draft does not start the workflow. | Open the draft under "Releases" and click "Publish release". |
-| The run stops at the step "The tag of the release has to be v + the version in pyproject.toml" | The tag and the number in `pyproject.toml` disagree, for example the tag is `0.1.0` where it has to be `v0.1.0`. Nothing was uploaded, so the number is still free. | Delete the release on GitHub: under "Releases", click the bin icon next to it, then "Delete this release". Its tag stays behind, so delete that as well. In a terminal in the MegoBin folder, `git push origin --delete 0.1.0` removes the tag `0.1.0` from GitHub. A tag can also be deleted in the browser, from the "Tags" tab next to "Releases". If the number in `pyproject.toml` was the wrong one, correct it in a pull request. Then start again at step 3 of "Make a release". |
+| The run stops at the step "The tag of the release has to be v + the version in pyproject.toml" | The tag and the number in `pyproject.toml` disagree, for example the tag is `0.1.1` where it has to be `v0.1.1`. Nothing was uploaded, so the number is still free. | Delete the release on GitHub: under "Releases", click the bin icon next to it, then "Delete this release". Its tag stays behind, so delete that as well. In a terminal in the MegoBin folder, `git push origin --delete 0.1.1` removes the tag `0.1.1` from GitHub. A tag can also be deleted in the browser, from the "Tags" tab next to "Releases". If the number in `pyproject.toml` was the wrong one, correct it in a pull request. Then start again at step 3 of "Make a release". |
 | `build the package` stops at another step | Something in the package is broken at the tagged commit. The upload does not start, so nothing reached PyPI and the number is still free. | Click the red step and read its message. Repair the cause in a pull request, whose checks build the package the same way. Then delete the release and its tag as in the row above, and start again at step 3 of "Make a release". |
-| `upload to PyPI` fails, and the message names the publisher, for example `invalid-publisher` | PyPI did not recognise where the upload came from. The entry on pypi.org is missing or disagrees with this repository. Nothing was uploaded. | Make the entry on pypi.org match the repository. Before the first upload the entry is under "Publishing" in the sidebar of your account, afterwards under "Publishing" in the settings of the project. Its five values are in the form table above. In the repository, the workflow name is the file name `publish.yml`, and the environment name is the line `name: pypi` under `environment:` in that file. An entry cannot be edited, so remove a wrong one and add it again. Then open the failed run and choose "Re-run failed jobs" in its "Re-run jobs" menu. |
-| `upload to PyPI` fails with another message | The message says why. PyPI may have been out of reach for a moment. | Look at <https://pypi.org/project/megobin/#history>. If that page does not exist or does not list the number, nothing was uploaded: open the failed run and choose "Re-run failed jobs" in its "Re-run jobs" menu. If the number is listed, the last row applies. |
+| `upload to PyPI` fails, and the message names the publisher, for example `invalid-publisher` | PyPI did not recognise where the upload came from. The entry on pypi.org is missing or disagrees with this repository. Nothing was uploaded. | Make the entry on pypi.org match the repository. The entry is under "Publishing" in the settings of the project, and the table in "Set up once" has its values. In the repository, the workflow name is the file name `publish.yml`, and the environment name is the line `name: pypi` under `environment:` in that file. An entry cannot be edited, so add a right one and remove the wrong one. Then open the failed run and choose "Re-run failed jobs" in its "Re-run jobs" menu. |
+| `upload to PyPI` fails with another message | The message says why. PyPI may have been out of reach for a moment. | Look at <https://pypi.org/project/megobin/#history>. If the number is not listed there, nothing was uploaded: open the failed run and choose "Re-run failed jobs" in its "Re-run jobs" menu. If the number is listed, the last row applies. |
 | The release is on PyPI and has a mistake | It cannot be replaced. | Repair the mistake and release the next number. Leave the faulty release and its tag on GitHub, because its page on pypi.org leads to that tag. You can also yank the faulty release on PyPI. It stays there, and `pip` passes over it unless someone asks for exactly that number. On <https://pypi.org/manage/project/megobin/releases/>, click "Options" next to the release, then "Yank". |
 
 ## What goes into the package

@@ -17,22 +17,22 @@ Each notebook is laid out in the four phases of George Pólya's *How to Solve It
 
 ## Open a notebook on your computer
 
-You need a clone of MegoBin and pixi ([installation](../02-getting-started/installation.md) has the commands). Then, in the MegoBin folder:
+You need a clone of MegoBin and pixi ([installation](../02-getting-started/installation.md) has the commands). Then, in the MegoBin folder, each of these commands opens one notebook, `notebooks/swap_the_binner.py` or `notebooks/swap_the_loss.py`:
 
 ```bash
-pixi run notebook-binner     # opens notebooks/swap_the_binner.py
-pixi run notebook-loss       # opens notebooks/swap_the_loss.py
+pixi run notebook-binner
+pixi run notebook-loss
 ```
 
 The first time you run one of these, pixi builds the `notebooks` environment, which is the default environment plus marimo and matplotlib. Then marimo starts, opens the notebook in your browser and runs all cells. You can change every cell there, and marimo saves what you change to the `.py` file. Ctrl+C in the terminal stops it.
 
 A marimo notebook is a Python file, and marimo keeps its cells in step with each other: when you change a cell, marimo runs it again together with every cell that uses its results. So you can change a setting near the top, for example the margin of a loss, and the tables and the figure further down follow.
 
-Two more ways to run a notebook (`-e notebooks` tells pixi to use that environment):
+There are two more ways to run a notebook (`-e notebooks` tells pixi to use that environment). The first command runs it as an app, where the code is hidden and fixed and the slider works. The second runs it as a script, which runs all cells and then exits.
 
 ```bash
-pixi run -e notebooks marimo run notebooks/swap_the_binner.py     # as an app: the code is hidden and fixed, the slider works
-pixi run -e notebooks python notebooks/swap_the_binner.py         # as a script: runs all cells, then exits
+pixi run -e notebooks marimo run notebooks/swap_the_binner.py
+pixi run -e notebooks python notebooks/swap_the_binner.py
 ```
 
 The notebooks need no GPU and no outside program. They run on the CPU, and the marker genes of the made-up contigs come as a table, so `hmmsearch` is not started.
@@ -69,12 +69,14 @@ For the loss of the second notebook the two files are `megobin/losses/balanced_h
 
 `tests/test_notebooks.py` runs every cell of both notebooks and checks the result of each step against the known genomes: the runs whose bins are the three genomes, and the run of the second notebook that gives no bins. It also checks what the captions of the two figures say. The tests run in the `notebooks` environment, on a Mac and on Linux, for every pull request.
 
+The numbers of a run differ a little from computer to computer. The processor and the number of threads change the rounding during training, so the trained encoder is not exactly the same everywhere. In the first notebook, for example, the threshold just under the range in which K-medoid finds the genomes gives two bins on some computers and three on others. So a sentence that depends on a run is computed from that run in its cell, with another sentence for the case that the run comes out differently. The tests check what the sentence says. They hold no number that is true on one computer only.
+
 The outputs that molab shows are stored in `notebooks/__marimo__/session/`. After a change to a notebook, run these three commands in this order, then commit the notebook together with that folder:
 
 ```bash
-pixi run -e notebooks marimo check notebooks/            # 1. marimo's own check of the files
-pixi run notebook-previews                               # 2. runs the changed notebook and stores its outputs again
-pixi run -e notebooks pytest tests/test_notebooks.py     # 3. the tests, a few minutes
+pixi run -e notebooks marimo check notebooks/
+pixi run notebook-previews
+pixi run -e notebooks pytest tests/test_notebooks.py
 ```
 
-One of the tests, `test_stored_previews_belong_to_the_current_notebooks`, fails when the stored outputs do not belong to the current notebook, so step 2 cannot be forgotten.
+The first is marimo's own check of the files. The second runs the changed notebook and stores its outputs again. The third runs the tests and takes a few minutes. One of the tests, `test_stored_previews_belong_to_the_current_notebooks`, fails when the stored outputs do not belong to the current notebook, so the second command cannot be forgotten.

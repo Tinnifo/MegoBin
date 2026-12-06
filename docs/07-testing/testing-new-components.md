@@ -18,6 +18,7 @@ tests/
 ├── test_loggers.py               TensorBoard, MLflow, Weights & Biases
 ├── test_packaging.py             the config files travel with the built package
 ├── test_notebooks.py             the two notebooks, start to finish (notebooks environment)
+├── test_docs.py                  the commands in the docs can be pasted as they are
 ├── toy_components.py             stub components with a particular contract
 ├── update_expected.py            rewrites the expected results (not a test)
 └── data/semibin_single_sample/   the stored sample and its expected results
@@ -160,11 +161,11 @@ The keys of `parameter_groups` are the exception. They are part of the contract,
 
 ## Running
 
-```bash
-pixi run pytest tests/test_interfaces.py    # a few seconds, before a commit
-pixi run test                               # everything, about a minute, before a pull request
-pixi run lint && pixi run typecheck         # what the automatic checks also run
-```
+| Command | What it runs, and when |
+|---|---|
+| `pixi run pytest tests/test_interfaces.py` | the interface tests, a few seconds, before a commit |
+| `pixi run test` | everything, about a minute, before a pull request |
+| `pixi run lint && pixi run typecheck` | what the automatic checks also run |
 
 ## Sources
 

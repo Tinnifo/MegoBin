@@ -31,7 +31,7 @@ These changes are not part of the contract refactor. They were made on top of it
 
 ## Getting ready for PyPI (2026-12-05)
 
-Nothing in how MegoBin runs changes here. These changes prepare the first release on PyPI, version 0.1.0.
+Nothing in how MegoBin runs changes here. These changes prepare the first release on PyPI, version 0.1.0. It was released on 2026-12-06, and since then the README and the installation page describe `pip install megobin`.
 
 - License: MegoBin is under the MIT license (`LICENSE`). `THIRD_PARTY_NOTICES.md` carries the licenses of the code taken from SemiBin and from python-atomicwrites. Both files go into every built package.
 - Release workflow: `.github/workflows/publish.yml` builds the source archive and the wheel, checks them, and uploads them to PyPI when a release is published on GitHub. It uses PyPI's trusted publishing, so no token is stored. On a pull request it builds and checks only. See [publishing a release](docs/08-releasing/publishing-a-release.md).
@@ -39,6 +39,12 @@ Nothing in how MegoBin runs changes here. These changes prepare the first releas
 - `megobin/utils/UG.utils.py` moved to `msc/reference/UG.utils.py`. It is reference code adapted from the UncertainGen authors' repository, where no license file was found, so it is kept out of the package. MegoBin never imported it.
 - The source archive leaves out `msc/` and `markers/` (`MANIFEST.in`). It is 3.7 MB, where it was 10 MB.
 - Package metadata: keywords, classifiers and links to the repository. The build needs setuptools 77 or newer, which `pip` fetches by itself.
+
+## After the release of 0.1.0 (2026-12-06)
+
+- Notebook `swap_the_binner.py`: the sweep over `min_similarity` now also counts the bins that hold contigs of more than one genome, and the caption of the figure computes from that count what it says about the thresholds on each side of the range. Before, the test of the notebook judged this by the number of bins. That failed on a computer where the threshold just under the range gave three bins, one of them with a contig of another genome. The trained encoder differs a little between processors and numbers of threads, so a sentence about a run has to be computed from that run. See [the notebooks](docs/04-tutorials/notebooks.md#how-the-notebooks-are-checked).
+- Installation page: the section [From PyPI](docs/02-getting-started/installation.md#from-pypi) gives two ways to install a release, with conda for the outside programs or with `pip` alone, and says how each command of the README is typed with the package. It also gives the commands that install Miniforge where conda is missing, and it says what was tried by hand and what was not. The conda route for the clone now names its environment `megobin-dev`, so that it can exist next to the `megobin` of a release. Both conda commands also ask for `pip` and `prodigal`, and both end with the strict test run.
+- Commands in the docs: the shell blocks of the README and of the pages in `docs/` no longer carry `#` comments, and `tests/test_docs.py` keeps it that way. zsh, the shell of a Mac, hands such a comment to the command when the line is pasted. Copied whole, the line that installs pixi and `pixi install` both failed there. The notes now stand in the text beside the blocks. The scoring command of the README and of the installation page names an example run folder where it had `<date>/<time>`: a shell takes `<date>` for a file to read from, so that line could not be pasted either. The README shown on pypi.org belongs to release 0.1.0 and changes with the next release.
 
 ## What moved where
 
@@ -88,19 +94,29 @@ Behaviour changes that are not numerical:
 
 ## How to run
 
-```bash
-# 1. features (unchanged): data.csv, data_split.csv, contigs.fasta in one directory
-python -m megobin.features.run_features --contigs contigs.fasta --bams reads.sorted.bam --out data/mydata
+1. Features (unchanged): `data.csv`, `data_split.csv` and `contigs.fasta` in one directory.
 
-# 2. SemiBin2 single-sample long-read path
-python megobin/pipeline.py --config-name experiment/semibin2_longread dataset.path=data/mydata
+   ```bash
+   python -m megobin.features.run_features --contigs contigs.fasta --bams reads.sorted.bam --out data/mydata
+   ```
 
-# 3. UncertainGen
-python megobin/pipeline.py --config-name experiment/uncertain_gen_dbscan dataset.path=data/mydata
+2. The SemiBin2 single-sample long-read path.
 
-# 4. standalone judge on a run's bins (needs CheckM2 on PATH)
-python -m megobin.evaluate bins_dir=outputs/<date>/<time>/bins
-```
+   ```bash
+   python megobin/pipeline.py --config-name experiment/semibin2_longread dataset.path=data/mydata
+   ```
+
+3. UncertainGen.
+
+   ```bash
+   python megobin/pipeline.py --config-name experiment/uncertain_gen_dbscan dataset.path=data/mydata
+   ```
+
+4. The standalone judge on the bins of a run. It needs CheckM2 on PATH.
+
+   ```bash
+   python -m megobin.evaluate bins_dir=outputs/<date>/<time>/bins
+   ```
 
 Each run directory holds `.hydra/`, `status.json`, `bins/`, `markers/`, `encoder.pt`, `pipeline.log`.
 

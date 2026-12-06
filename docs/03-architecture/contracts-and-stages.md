@@ -137,10 +137,10 @@ MegoBin writes it next to `.hydra/` after the contract check and rewrites it at 
 
 ## The judge is not a stage
 
-Scoring is a separate entry point so every method's bins are judged identically:
+Scoring is a separate entry point so every method's bins are judged identically. The evaluator is CheckM2 by default:
 
 ```bash
-python -m megobin.evaluate bins_dir=outputs/<run>/bins           # CheckM2 by default
+python -m megobin.evaluate bins_dir=outputs/<run>/bins
 python -m megobin.evaluate bins_dir=... evaluator.threads=8
 ```
 

@@ -1,10 +1,11 @@
 # How MegoBin is tested
 
-There are six kinds of check. Each answers a different question, and they go from quick and narrow to slow and whole.
+There are seven kinds of check. Each answers a different question, and they go from quick and narrow to slow and whole.
 
 | Kind | The question it answers | Files | Needs |
 |---|---|---|---|
 | Unit tests | Does each part do what its Protocol and its contract promise? | `tests/test_interfaces.py`, `test_contracts.py`, `test_semibin2_sampler.py`, `test_semibin2_training.py`, `test_dataset_compatibility.py`, `test_loggers.py`, `test_packaging.py` | Python only |
+| Docs | Can the commands in the docs be pasted into a terminal as they are? | `tests/test_docs.py` | Python only |
 | Integration tests | Do the parts work together in a whole pipeline run? | `tests/test_pipeline_contracts.py`, `test_end_to_end.py`, `test_testrun.py` | Python only |
 | Tests on real files | Do real FASTA and BAM files, `bedtools` and `hmmsearch` give the results we stored? | `tests/test_real_sample.py` | `bedtools`, `hmmsearch` |
 | Missing and broken programs | What does a user see when an outside program is absent or fails? | `tests/test_external_tools.py` | nothing: the programs are faked |
@@ -15,18 +16,16 @@ A unit test builds its input in memory and checks one part. An integration test 
 
 ## Running the checks
 
-```bash
-pixi run test           # all tests, about a minute
-pixi run test-cov       # the same, plus the coverage table (see below)
-pixi run lint           # ruff: unused imports, undefined names, risky patterns
-pixi run typecheck      # mypy: do the components fit their Protocols?
-pixi run testrun        # the installation check
-
-pixi run pytest tests/test_real_sample.py        # one file
-pixi run pytest -k hmmsearch                     # every test with "hmmsearch" in its name
-
-pixi run -e notebooks pytest tests/test_notebooks.py     # the notebooks, a few minutes
-```
+| Command | What it runs |
+|---|---|
+| `pixi run test` | all tests, about a minute |
+| `pixi run test-cov` | the same, plus the coverage table (see below) |
+| `pixi run lint` | ruff: unused imports, undefined names, risky patterns |
+| `pixi run typecheck` | mypy: do the components fit their Protocols? |
+| `pixi run testrun` | the installation check |
+| `pixi run pytest tests/test_real_sample.py` | one file |
+| `pixi run pytest -k hmmsearch` | every test with "hmmsearch" in its name |
+| `pixi run -e notebooks pytest tests/test_notebooks.py` | the notebooks, a few minutes |
 
 The notebook tests are skipped in the default environment, because marimo is only in the `notebooks` environment. See [the notebooks](../04-tutorials/notebooks.md#how-the-notebooks-are-checked).
 
@@ -75,6 +74,10 @@ The third row is there because a skipped test looks like a passing one. The pixi
 - a missing `hmmsearch` stops a run before training starts. The pipeline asks every stage which programs it will start and looks them up right after the contract check. `status.json` then says `ERROR` with the message, and the command line exits with code 3;
 - a program that fails leaves no half-written result behind that a later run could mistake for a finished one;
 - `hmmsearch` finding no marker genes at all is not an error: the binner goes on without markers.
+
+## Commands in the docs
+
+`tests/test_docs.py` reads the README, the pages in `docs/` and the notebooks, and fails when a shell block holds a `#` comment. The reason is zsh, the shell of a Mac. At the prompt it does not treat `#` as the start of a comment unless the user has switched that on. A comment after a command then reaches the command as more words, so `pixi install  # CPU by default` stops with `unexpected argument '#'`. What a comment would say goes into the text beside the block, or into a table.
 
 ## Coverage
 

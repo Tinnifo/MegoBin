@@ -38,11 +38,11 @@ The record of the run: `status` (`OK`, `CONTRACT_FAIL`, `ERROR`), the resolved s
 
 ## `pipeline.log`
 
-The log messages of the run, in the same form as on the terminal.
+The log messages of the run, in the same form as on the terminal. Three searches that are often useful: the warnings and errors, the loss of every epoch, and the line of the contract check.
 
 ```bash
 grep -E "WARNING|ERROR" pipeline.log
-grep -E "epoch [0-9]+/[0-9]+" pipeline.log     # the loss of every epoch
+grep -E "epoch [0-9]+/[0-9]+" pipeline.log
 grep "Contract OK" pipeline.log
 ```
 

@@ -119,19 +119,12 @@ With `embed_and_bin`, an experiment has to name an `encoder`, a `loss` and a `bi
 
 The full cheat sheet is in [How to run experiments from CLI](../04-tutorials/how-to-run-experiments-from-cli.md).
 
-```bash
-# Swap component
-filter=uncertainty
-
-# Field inside a component
-encoder.dropout=0.3
-
-# Add a key the config does not have yet
-+binner.minfasta=200000
-
-# Sweep: see https://hydra.cc/docs/tutorials/basic/running_your_app/multi-run/
--m seed=1,2,3
-```
+| Override | What it does |
+|---|---|
+| `filter=uncertainty` | swaps a component |
+| `encoder.dropout=0.3` | sets a field inside a component |
+| `+binner.minfasta=200000` | adds a key the config does not have yet |
+| `-m seed=1,2,3` | sweeps over values, see [multi-run](https://hydra.cc/docs/tutorials/basic/running_your_app/multi-run/) |
 
 ## Debug a config
 

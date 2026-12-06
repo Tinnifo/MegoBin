@@ -57,28 +57,30 @@ The badges open a read-only view on [molab](https://molab.marimo.io), marimo's n
 
 ### 1. Install and check
 
-MegoBin is meant to be changed, so you install it from a clone. You need git and [pixi](https://pixi.sh), a program that builds the environment (Python, PyTorch, HMMER, bedtools) on Mac and Linux. Install pixi once, then open a new terminal so that the `pixi` command is found:
+MegoBin is meant to be changed, so you install it from a clone. The clone also runs MegoBin as it is, and it is the install that is checked on every change. For a numbered release without a clone, go to the last paragraph of this step. For the clone you need git and [pixi](https://pixi.sh), a program that builds the environment (Python, PyTorch, HMMER, bedtools) on a Mac with Apple Silicon and on 64-bit Linux. Install pixi once, with this command or, if you use Homebrew, with `brew install pixi`:
 
 ```bash
-curl -fsSL https://pixi.sh/install.sh | sh      # or: brew install pixi
+curl -fsSL https://pixi.sh/install.sh | sh
 ```
 
-Then get MegoBin:
+Open a new terminal afterwards, so that the `pixi` command is found. Then get MegoBin with the four commands below. On a Mac that has not used git before, the first of them opens a window that offers to install Apple's command line developer tools. Accept it, wait until the installation has finished, and type the four commands again.
 
 ```bash
 git clone https://github.com/Tinnifo/MegoBin.git
 cd MegoBin
-pixi install            # CPU by default; GPU and other options: see installation.md
-pixi run testrun        # about a minute: checks that the installation works
+pixi install
+pixi run testrun
 ```
 
-The test run bins a small made-up dataset with a known answer and ends with `Test run passed.` If a check fails, its line starts with `[FAILED]` and the last line is `Test run FAILED.`
+`pixi install` builds the environment, with the CPU build of PyTorch by default. For a GPU and the other options see [installation.md](docs/02-getting-started/installation.md). `pixi run testrun` checks that the installation works and takes about a minute. It bins a small made-up dataset with a known answer and ends with `Test run passed.` If a check fails, its line starts with `[FAILED]` and the last line is `Test run FAILED.`
 
-pixi installs everything MegoBin needs, so you install none of it yourself: Python 3.11, the Python packages listed in `pyproject.toml`, and the programs that are not Python packages, listed in `pixi.toml` (HMMER, which finds the marker genes for the marker-aware DBSCAN binner, and bedtools, which reads the BAM file in the feature step). CheckM2 is needed only by `python -m megobin.evaluate` and lives in an environment of its own. Full details in [installation.md](docs/02-getting-started/installation.md).
+pixi installs everything the commands on this page need, so you install none of it yourself: Python 3.11, the Python packages listed in `pyproject.toml`, and the programs that are not Python packages, listed in `pixi.toml`. Two of those programs are used on your own data: HMMER, which finds the marker genes for the marker-aware DBSCAN binner, and bedtools, which reads the BAM file in the feature step. CheckM2 is needed only by `python -m megobin.evaluate` and lives in an environment of its own. Full details in [installation.md](docs/02-getting-started/installation.md).
 
-`pixi run <command>` runs a command inside the environment, and every command on this page is written that way. Some commands name another environment with `-e`: `tracking` adds MLflow and Weights & Biases, `checkm2` holds CheckM2, and `notebooks` adds marimo. The two notebook commands need no `-e`, because pixi knows that they belong to the `notebooks` environment. pixi builds an environment the first time it is used.
+`pixi run <command>` runs a command inside the environment, and every command on this page is written that way. Type the commands in the MegoBin folder. A new terminal starts in your home folder, and `cd MegoBin` goes back in if you cloned MegoBin there. Some commands name another environment with `-e`: `tracking` adds MLflow and Weights & Biases, `checkm2` holds CheckM2, and `notebooks` adds marimo. The two notebook commands need no `-e`, because pixi knows that they belong to the `notebooks` environment. pixi builds an environment the first time it is used.
 
-Without pixi, use the conda route in [installation.md](docs/02-getting-started/installation.md).
+For the clone without pixi, use the conda route in [installation.md](docs/02-getting-started/installation.md#without-pixi).
+
+A numbered release of MegoBin installs without a clone, from [PyPI](https://pypi.org/project/megobin/), where the package is named `megobin`. [From PyPI](docs/02-getting-started/installation.md#from-pypi) has the commands. `pip` brings the Python packages only, so the way described there for your own data uses conda, which brings HMMER and bedtools as well. This route is less well tried than the clone: it was tried by hand on Linux and never on a Mac. Scoring the bins (step 5) still needs the clone and pixi, unless you have a CheckM2 of your own. The commands on this page are written for the clone. The same section shows how each one is typed with the package, and which ones need the clone.
 
 ### 2. Run an experiment on your data
 
@@ -89,7 +91,7 @@ pixi run python -m megobin.features.run_features \
   --contigs contigs.fasta --bams reads.sorted.bam --out data/mydata
 ```
 
-`--bams` takes one BAM file per sample, separated by spaces. Only a single sample is covered by MegoBin's tests.
+Put the names of your own two files in place of `contigs.fasta` and `reads.sorted.bam`. `data/mydata` is the folder that the command writes, and its name is yours to choose. `--bams` takes one BAM file per sample, separated by spaces. Only a single sample is covered by MegoBin's tests.
 
 Then run an experiment on that folder. The `features` stage of the run reads the two tables:
 
@@ -97,7 +99,7 @@ Then run an experiment on that folder. The `features` stage of the run reads the
 pixi run python megobin/pipeline.py --config-name experiment/semibin2_longread dataset.path=data/mydata
 ```
 
-The run writes its record to `outputs/<date>/<time>/`, under the folder you start it from. `status.json` in that folder says `"status": "OK"` when the run finished, and the bins are the FASTA files in `bins/`.
+The run writes its record to a new folder `outputs/<date>/<time>/` under the folder you start it from. The two names are the date and the time at which the run started, as in `outputs/2026-04-23/14-27-51/`. `status.json` in that folder says `"status": "OK"` when the run finished, and the bins are the FASTA files in `bins/`.
 
 ### 3. Swap a part
 
@@ -112,20 +114,22 @@ This is one run of the UncertainGen experiment with three parts swapped. The bin
 
 ### 4. Choose where the run is recorded
 
-The Logger slot records a run. TensorBoard is the default, and `pixi run tensorboard --logdir outputs/` starts it on the runs in `outputs/`. MLflow and Weights & Biases are optional and live in the `tracking` environment ([choosing a tracker](docs/05-experiment-tracking/choosing-a-tracker.md)):
+The Logger slot records a run. TensorBoard is the default, and `pixi run tensorboard --logdir outputs/` starts it on the runs in `outputs/`. It prints an address to open in a browser, `http://localhost:6006/` unless that port is taken. MLflow and Weights & Biases are optional and live in the `tracking` environment ([choosing a tracker](docs/05-experiment-tracking/choosing-a-tracker.md)):
 
 ```bash
 pixi run -e tracking python megobin/pipeline.py --config-name experiment/semibin2_longread \
-  dataset.path=data/mydata logger=mlflow        # or logger=wandb, logger=tensorboard, logger=none
+  dataset.path=data/mydata logger=mlflow
 ```
+
+The last word selects the tracker: `logger=mlflow`, `logger=wandb`, `logger=tensorboard`, or `logger=none` for no tracker.
 
 ### 5. Score the bins
 
-The Evaluator is a separate program, `python -m megobin.evaluate`, so that every method is judged the same way. It uses CheckM2, which is not part of the method run. `pixi run evaluate` starts the Evaluator and takes CheckM2 from the `checkm2` environment:
+The Evaluator is a separate program, `python -m megobin.evaluate`, so that every method is judged the same way. It uses CheckM2, which is not part of the method run. `pixi run evaluate` starts the Evaluator and takes CheckM2 from the `checkm2` environment. The first command below downloads CheckM2's database and is needed only once. The second scores the bins of one run. Its folder `2026-04-23/14-27-51` is an example: put the date and time of your own run in its place.
 
 ```bash
-pixi run -e checkm2 checkm2 database --download     # once
-pixi run evaluate bins_dir=outputs/<date>/<time>/bins
+pixi run -e checkm2 checkm2 database --download
+pixi run evaluate bins_dir=outputs/2026-04-23/14-27-51/bins
 ```
 
 The scoring command has an output folder of its own, a new `outputs/<date>/<time>/` with the date and time of the scoring. The scores go there, to `quality.tsv` and `evaluation.json`.
@@ -136,12 +140,12 @@ The scoring command has an output folder of its own, a new `outputs/<date>/<time
 
 *Does MegoBin still work after your change?* The tests answer that:
 
-```bash
-pixi run test        # all tests, about a minute
-pixi run test-cov    # the same, with a table of which lines the tests ran
-pixi run lint        # ruff
-pixi run typecheck   # mypy
-```
+| Command | What it runs |
+|---|---|
+| `pixi run test` | all tests, about a minute |
+| `pixi run test-cov` | the same, with a table of which lines the tests ran |
+| `pixi run lint` | ruff |
+| `pixi run typecheck` | mypy |
 
 The tests cover each part alone, whole pipeline runs, a small stored sample in real file formats (FASTA, BAM) with stored expected results, and what happens when an outside program is missing or broken. All of it runs on a Mac and on Linux for every pull request. See [how MegoBin is tested](docs/07-testing/how-megobin-is-tested.md).
 
