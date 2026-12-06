@@ -40,11 +40,13 @@ Nothing in how MegoBin runs changes here. These changes prepare the first releas
 - The source archive leaves out `msc/` and `markers/` (`MANIFEST.in`). It is 3.7 MB, where it was 10 MB.
 - Package metadata: keywords, classifiers and links to the repository. The build needs setuptools 77 or newer, which `pip` fetches by itself.
 
-## After the release of 0.1.0 (2026-12-06)
+## Release 0.1.1 (2026-12-06)
+
+The code of the package is the same as in 0.1.0. This release brings the corrected README to the page on pypi.org, where each release keeps the README it was published with.
 
 - Notebook `swap_the_binner.py`: the sweep over `min_similarity` now also counts the bins that hold contigs of more than one genome, and the caption of the figure computes from that count what it says about the thresholds on each side of the range. Before, the test of the notebook judged this by the number of bins. That failed on a computer where the threshold just under the range gave three bins, one of them with a contig of another genome. The trained encoder differs a little between processors and numbers of threads, so a sentence about a run has to be computed from that run. See [the notebooks](docs/04-tutorials/notebooks.md#how-the-notebooks-are-checked).
 - Installation page: the section [From PyPI](docs/02-getting-started/installation.md#from-pypi) gives two ways to install a release, with conda for the outside programs or with `pip` alone, and says how each command of the README is typed with the package. It also gives the commands that install Miniforge where conda is missing, and it says what was tried by hand and what was not. The conda route for the clone now names its environment `megobin-dev`, so that it can exist next to the `megobin` of a release. Both conda commands also ask for `pip` and `prodigal`, and both end with the strict test run.
-- Commands in the docs: the shell blocks of the README and of the pages in `docs/` no longer carry `#` comments, and `tests/test_docs.py` keeps it that way. zsh, the shell of a Mac, hands such a comment to the command when the line is pasted. Copied whole, the line that installs pixi and `pixi install` both failed there. The notes now stand in the text beside the blocks. The scoring command of the README and of the installation page names an example run folder where it had `<date>/<time>`: a shell takes `<date>` for a file to read from, so that line could not be pasted either. The README shown on pypi.org belongs to release 0.1.0 and changes with the next release.
+- Commands in the docs: the shell blocks of the README and of the pages in `docs/` no longer carry `#` comments, and `tests/test_docs.py` keeps it that way. zsh, the shell of a Mac, hands such a comment to the command when the line is pasted. Copied whole, the line that installs pixi and `pixi install` both failed there. The notes now stand in the text beside the blocks. The scoring command of the README and of the installation page names an example run folder where it had `<date>/<time>`: a shell takes `<date>` for a file to read from, so that line could not be pasted either.
 
 ## What moved where
 
