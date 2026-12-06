@@ -1,6 +1,6 @@
 # Installation
 
-MegoBin is a framework you change (new encoders, losses, binners), so it is installed from a clone of the repository, in *editable* mode: the environment points at your folder, and an edit takes effect on the next run without reinstalling.
+MegoBin is a framework you change (new encoders, losses, binners), so it is installed from a clone of the repository, in *editable* mode: the environment points at your folder, and an edit takes effect on the next run without reinstalling. To run a numbered release as it is, without a clone, see [From PyPI](#from-pypi).
 
 Two kinds of things have to be installed:
 
@@ -95,7 +95,32 @@ python -m megobin.testrun
 
 The Python packages alone also install with `pip install -e ".[dev]"` into any Python 3.11 environment. That is enough for the test run and the tests. A real run with the marker-aware DBSCAN binner also needs `hmmsearch` on your PATH, and `megobin.features.run_features` needs `bedtools`.
 
-MegoBin also installs without a clone, as an ordinary package: `pip install "megobin @ git+https://github.com/Tinnifo/MegoBin"`. The package carries the config files, so `python -m megobin.testrun` and `python -m megobin.pipeline` work from any folder. Use this to run MegoBin as it is. To change it, use the clone.
+## From PyPI
+
+Numbered releases of MegoBin are on [PyPI](https://pypi.org/project/megobin/), the public index where `pip` looks for Python packages. A release installs as an ordinary package, without a clone:
+
+```bash
+python3 -m venv megobin-env                 # a new, empty Python environment; needs Python 3.11 or newer
+megobin-env/bin/pip install megobin         # the newest release, or megobin==0.1.0 for one exact release
+megobin-env/bin/python -m megobin.testrun   # checks the installation, about a minute
+```
+
+The package carries the config files, so `python -m megobin.testrun` and `python -m megobin.pipeline` work from any folder. `pip` installs the Python packages only, so the test run lists `hmmsearch` and `bedtools` as `MISSING`. To have them as well, make the conda environment of [Without pixi](#without-pixi) and type `pip install megobin` there in place of `pip install -e ".[dev]"`. An extra from the table in [Optional extras](#optional-extras) goes in square brackets, as in `pip install "megobin[mlflow]"`.
+
+The README writes its commands for the clone. With the package they are typed like this, where `python` is the Python of the environment that holds the package (`megobin-env/bin/python` above):
+
+| In the README | With the package from PyPI |
+|---|---|
+| `pixi run testrun` | `python -m megobin.testrun` |
+| `pixi run python -m megobin.features.run_features ...` | `python -m megobin.features.run_features ...`, which needs `bedtools` |
+| `pixi run python megobin/pipeline.py ...` | `python -m megobin.pipeline ...` |
+| `pixi run tensorboard --logdir outputs/` | `tensorboard --logdir outputs/`, the `tensorboard` of the same environment |
+| `pixi run evaluate ...` | `python -m megobin.evaluate ...`, which needs `checkm2` on your PATH |
+| `pixi run test`, `lint`, `typecheck` and the notebook commands | these need the clone |
+
+Use this route to run MegoBin as it is, and to name the exact version behind a result. To change MegoBin, use the clone. Between releases, the current state of `main` installs with `pip install "megobin @ git+https://github.com/Tinnifo/MegoBin"`.
+
+How a release gets to PyPI is in [publishing a release](../08-releasing/publishing-a-release.md).
 
 ## The test run
 

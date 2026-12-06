@@ -31,7 +31,7 @@ These changes are not part of the contract refactor. They were made on top of it
 
 ## Getting ready for PyPI (2026-12-05)
 
-Nothing in how MegoBin runs changes here. These changes prepare the first release on PyPI, version 0.1.0.
+Nothing in how MegoBin runs changes here. These changes prepare the first release on PyPI, version 0.1.0. It was released on 2026-12-06, and since then the README and the installation page describe `pip install megobin`.
 
 - License: MegoBin is under the MIT license (`LICENSE`). `THIRD_PARTY_NOTICES.md` carries the licenses of the code taken from SemiBin and from python-atomicwrites. Both files go into every built package.
 - Release workflow: `.github/workflows/publish.yml` builds the source archive and the wheel, checks them, and uploads them to PyPI when a release is published on GitHub. It uses PyPI's trusted publishing, so no token is stored. On a pull request it builds and checks only. See [publishing a release](docs/08-releasing/publishing-a-release.md).

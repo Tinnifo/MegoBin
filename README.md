@@ -80,6 +80,8 @@ pixi installs everything MegoBin needs, so you install none of it yourself: Pyth
 
 Without pixi, use the conda route in [installation.md](docs/02-getting-started/installation.md).
 
+To run MegoBin as it is, without a clone, install a release from [PyPI](https://pypi.org/project/megobin/) with `pip install megobin`, in an environment with Python 3.11 or newer. `pip` brings the Python packages and leaves out HMMER and bedtools. The commands on this page are written for the clone, and [from PyPI](docs/02-getting-started/installation.md#from-pypi) shows how each one is typed with the package.
+
 ### 2. Run an experiment on your data
 
 A run reads a dataset folder with three files: `data.csv` (the k-mer frequencies and the read depth of every contig), `data_split.csv` (the k-mer frequencies of the two halves of every contig, which training uses as pairs) and `contigs.fasta`. The feature step is a command of its own. It writes that folder, once per dataset, from your contigs and from a sorted BAM file of the reads mapped to them (an index is not needed). MegoBin does not map reads, so make the BAM file with your usual mapper first. Both experiments use the read depth in addition to the k-mer frequencies.

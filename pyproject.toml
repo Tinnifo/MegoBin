@@ -5,8 +5,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "megobin"
-# The number of the next release. A release on GitHub has to carry the tag
-# `v` plus this number, see docs/08-releasing/publishing-a-release.md.
+# The number of the newest release, or of the one that is being prepared. A
+# release on GitHub has to carry the tag `v` plus this number, see
+# docs/08-releasing/publishing-a-release.md.
 version = "0.1.0"
 description = "Modular research pipeline for metagenomic binning"
 # The long description on pypi.org is the README. setup.py reads it and turns
