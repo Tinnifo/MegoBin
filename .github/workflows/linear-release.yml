@@ -1,0 +1,43 @@
+# .github/workflows/linear-release.yml
+# Reports MegoBin changes to the Linear pipeline "MegoBin (PyPI)".
+# Needs the repository secret LINEAR_ACCESS_KEY (the pipeline's access key).
+name: Linear Release
+
+on:
+  push:
+    branches: [main]        # every push: add referenced issues (e.g. OS-17) to the started release
+  release:
+    types: [published]      # publishing a GitHub release tagged v0.2.0 completes Linear release 0.2.0
+
+jobs:
+  sync:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0    # the action needs the commit history
+      - uses: linear/linear-release-action@v0
+        with:
+          access_key: ${{ secrets.LINEAR_ACCESS_KEY }}
+          command: sync
+
+  complete:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: ver
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"   # v0.2.0 -> 0.2.0
+      - uses: linear/linear-release-action@v0
+        with:
+          access_key: ${{ secrets.LINEAR_ACCESS_KEY }}
+          command: sync
+          version: ${{ steps.ver.outputs.version }}
+      - uses: linear/linear-release-action@v0
+        with:
+          access_key: ${{ secrets.LINEAR_ACCESS_KEY }}
+          command: complete
+          version: ${{ steps.ver.outputs.version }}
